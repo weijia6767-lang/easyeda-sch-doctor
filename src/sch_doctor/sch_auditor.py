@@ -196,8 +196,12 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
                     "meta": {"wire_id": wid},
                 })
 
-            # 检查标签是否紧贴导线端点/器件引脚（距离 < 12 且位于有引脚方向端）
+            # 检查标签是否紧贴较长导线的端点/器件引脚（仅对长度 >= 24 的线段检测，避免短引线误报）
             if nx is not None and ny is not None and w["lines"]:
+                max_seg_len = max(
+                    math.hypot(float(ln["endX"]) - float(ln["startX"]), float(ln["endY"]) - float(ln["startY"]))
+                    for ln in w["lines"]
+                )
                 min_dist = min(
                     min(
                         math.hypot(float(nx) - float(ln["startX"]), float(ny) - float(ln["startY"])),
@@ -205,7 +209,7 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
                     )
                     for ln in w["lines"]
                 )
-                if min_dist < 12.0:
+                if max_seg_len >= 24.0 and min_dist < 10.0:
                     issues.append({
                         "code": "LABEL_PIN_OVERLAP",
                         "severity": "info",

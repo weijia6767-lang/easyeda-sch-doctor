@@ -1,0 +1,201 @@
+"""AI Agent 决策编排器（支持宿主 Agent 模式与 OpenAI 兼容多模型 API 模式）。"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from sch_doctor.cli_bridge import EdaCliBridge
+from sch_doctor.sch_auditor import audit_project, render_markdown_report
+from sch_doctor.sch_fixer import DEFAULT_AUTO_RULES, fix_project_with_gate
+
+SYSTEM_PROMPT = """你是嘉立创 EDA 原理图规范体检与安全修复专家 Agent。
+你将收到一份结构化的原理图体检 JSON 摘要，包含可自动修复项(auto_fixable=true)和不可盲修的人工项(auto_fixable=false)。
+请你严格返回如下 JSON 格式的决策方案（不要输出 Markdown 代码块之外的多余文字）：
+{
+  "approved_rules": ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"],
+  "reject_manual_notes": [
+    {"code": "...", "target": "...", "advice": "给工程师的具体排查建议"}
+  ],
+  "summary": "一句话总结本次诊断结论"
+}
+规则约束：
+1. 只能从 ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"] 中选择本次体检确实存在且可安全自动修复的规则放入 approved_rules。
+2. 所有 auto_fixable=false 的问题（如 MISSING_FOOTPRINT_OR_DEVICE、SINGLE_PIN_NET_OR_DANGLING）严禁盲修，必须在 reject_manual_notes 中给出清晰的人工处理建议。
+"""
+
+
+def _extract_json_from_llm(content: str) -> dict[str, Any]:
+    text = (content or "").strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip().startswith("```"):
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start >= 0 and end > start:
+        text = text[start : end + 1]
+    return json.loads(text)
+
+
+def call_openai_compatible(
+    audit_report: dict[str, Any],
+    base_url: str,
+    model: str,
+    api_key: str,
+    timeout: int = 60,
+) -> dict[str, Any]:
+    """使用标准库 urllib 调用 OpenAI Chat Completions 兼容接口获取修复决策。"""
+    endpoint = base_url.rstrip("/") + "/chat/completions"
+    compact_payload = {
+        "project": audit_report["project"],
+        "summary": audit_report["summary"],
+        "issues": [
+            {
+                "code": i["code"],
+                "severity": i["severity"],
+                "auto_fixable": i["auto_fixable"],
+                "target": i["designator_or_net"],
+                "message": i["message"],
+            }
+            for i in audit_report["issues"]
+        ],
+    }
+    body = json.dumps({
+        "model": model,
+        "temperature": 0.1,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": json.dumps(compact_payload, ensure_ascii=False, indent=2)},
+        ],
+    }, ensure_ascii=False).encode("utf-8")
+
+    req = urllib.request.Request(
+        endpoint,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"模型 API 请求失败 (HTTP {exc.code}): {detail}") from exc
+
+    content = resp_data["choices"][0]["message"]["content"]
+    decision = _extract_json_from_llm(content)
+    return {
+        "raw_response": content,
+        "decision": decision,
+        "usage": resp_data.get("usage"),
+    }
+
+
+def _host_agent_decision(audit_report: dict[str, Any]) -> dict[str, Any]:
+    """宿主 Agent 模式下的确定性策略规划，保持与外部大模型相同的决策结构。"""
+    present_auto = sorted({
+        i["code"]
+        for i in audit_report["issues"]
+        if i.get("auto_fixable") and i["code"] in DEFAULT_AUTO_RULES
+    })
+    manual_notes = [
+        {
+            "code": i["code"],
+            "target": i["designator_or_net"],
+            "advice": i["suggestion"],
+        }
+        for i in audit_report["issues"]
+        if not i.get("auto_fixable")
+    ]
+    return {
+        "approved_rules": present_auto,
+        "reject_manual_notes": manual_notes,
+        "summary": (
+            f"检出 {audit_report['summary']['total_issues']} 项问题："
+            f"批准 {len(present_auto)} 类安全自动修复，拒绝盲修 {len(manual_notes)} 项需人工确认。"
+        ),
+    }
+
+
+def run_agent_workflow(
+    eprj3_path: Path,
+    mode: str = "host",
+    provider_name: str = "google-antigravity",
+    model: str = "host-agent",
+    base_url: str = "",
+    api_key_env: str = "OPENAI_API_KEY",
+    apply: bool = False,
+    static_only: bool = False,
+    bridge: EdaCliBridge | None = None,
+) -> dict[str, Any]:
+    """执行完整 AI Agent 体检、决策与（可选）网表门禁安全修复工作流。"""
+    audit_report = audit_project(eprj3_path, bridge=bridge, static_only=static_only)
+
+    llm_meta: dict[str, Any] = {}
+    if mode == "api":
+        api_key = os.environ.get(api_key_env, "").strip()
+        if not api_key:
+            raise RuntimeError(f"环境变量 {api_key_env} 未设置，无法调用模型 API。")
+        if not base_url or not model:
+            raise RuntimeError("mode=api 时必须提供 --base-url 和 --model。")
+        llm_call = call_openai_compatible(audit_report, base_url=base_url, model=model, api_key=api_key)
+        decision = llm_call["decision"]
+        llm_meta = {"usage": llm_call.get("usage"), "raw_response": llm_call.get("raw_response")}
+    elif mode == "host":
+        decision = _host_agent_decision(audit_report)
+    else:
+        raise ValueError(f"不支持的运行模式: {mode}")
+
+    # 白名单过滤：仅允许安全原子规则进入执行阶段
+    approved_rules = [
+        r for r in (decision.get("approved_rules") or []) if r in DEFAULT_AUTO_RULES
+    ]
+
+    fix_result: dict[str, Any] | None = None
+    if apply:
+        if approved_rules:
+            fix_result = fix_project_with_gate(
+                eprj3_path,
+                bridge=bridge,
+                rules=approved_rules,
+                static_only=static_only,
+                dry_run=False,
+            )
+        else:
+            fix_result = {
+                "status": "skipped_no_safe_actions",
+                "project": audit_report["project"],
+                "before_drc_count": audit_report["summary"]["drc_total"],
+                "after_drc_count": audit_report["summary"]["drc_total"],
+                "netlist_gate": None,
+                "remaining_manual_issues": [
+                    i for i in audit_report["issues"] if not i.get("auto_fixable")
+                ],
+            }
+
+    return {
+        "mode": mode,
+        "provider_name": provider_name,
+        "model": model,
+        "project": audit_report["project"],
+        "audit_before": audit_report["summary"],
+        "audit_markdown": render_markdown_report(audit_report),
+        "decision": {
+            "approved_rules": approved_rules,
+            "reject_manual_notes": decision.get("reject_manual_notes") or [],
+            "summary": decision.get("summary", ""),
+        },
+        "fix_result": fix_result,
+        "llm_meta": llm_meta,
+    }
