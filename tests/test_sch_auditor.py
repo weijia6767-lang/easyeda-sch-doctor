@@ -64,6 +64,39 @@ class TestSchAuditor(unittest.TestCase):
             self.assertTrue(by_code["NET_LABEL_OFF_GRID"]["auto_fixable"])
             self.assertFalse(by_code["MISSING_FOOTPRINT_OR_DEVICE"]["auto_fixable"])
 
+    def test_inherited_device_footprint_and_component_duplicate_net_label(self) -> None:
+        from sch_doctor.sch_auditor import audit_esch2_static
+
+        esch2 = "\n".join([
+            '{"type":"DOCHEAD","ticket":1}||{"docType":"SYMBOL","uuid":"sym_res"}|',
+            '{"type":"META","ticket":1,"id":"META"}||{"title":"R0805","docType":2}|',
+            '{"type":"DOCHEAD","ticket":2}||{"docType":"DEVICE","uuid":"dev_with_fp"}|',
+            '{"type":"META","ticket":2,"id":"META"}||{"title":"R1","attributes":{"Footprint":"fp_0805","Symbol":"sym_res"}}|',
+            '{"type":"DOCHEAD","ticket":3}||{"docType":"SCH_PAGE","uuid":"p1"}|',
+            '{"type":"META","ticket":3,"id":"META"}||{"title":"P1"}|',
+            '{"type":"COMPONENT","ticket":10,"id":"c_r1"}||{"partId":"R1","x":200,"y":300,"rotation":0,"isMirror":false}|',
+            '{"type":"ATTR","ticket":10,"id":"a1"}||{"parentId":"c_r1","key":"Symbol","value":"sym_res"}|',
+            '{"type":"ATTR","ticket":10,"id":"a2"}||{"parentId":"c_r1","key":"Device","value":"dev_with_fp"}|',
+            '{"type":"ATTR","ticket":10,"id":"a3"}||{"parentId":"c_r1","key":"Footprint","value":null}|',
+            '{"type":"ATTR","ticket":10,"id":"a4"}||{"parentId":"c_r1","key":"Designator","value":"R1"}|',
+            # 两条首尾相接的导线共享同一个网络标签名 TRI_WAVE -> 第2个应判冗余
+            '{"type":"WIRE","ticket":11,"id":"w1"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":11,"id":"l1"}||{"lineGroup":"w1","startX":100,"startY":100,"endX":150,"endY":100}|',
+            '{"type":"ATTR","ticket":11,"id":"n1"}||{"parentId":"w1","key":"NET","value":"TRI_WAVE","x":125,"y":100}|',
+            '{"type":"WIRE","ticket":12,"id":"w2"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":12,"id":"l2"}||{"lineGroup":"w2","startX":150,"startY":100,"endX":200,"endY":100}|',
+            '{"type":"ATTR","ticket":12,"id":"n2"}||{"parentId":"w2","key":"NET","value":"TRI_WAVE","x":175,"y":100}|',
+        ]) + "\n"
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "P1.esch2"
+            p.write_text(esch2, encoding="utf-8", newline="\n")
+            issues = audit_esch2_static(p)
+            codes = [i["code"] for i in issues]
+            self.assertNotIn("MISSING_FOOTPRINT_OR_DEVICE", codes)
+            self.assertEqual(codes.count("REDUNDANT_WIRE_NET"), 1)
+            self.assertEqual(issues[0]["target_id"], "n2")
+
 
 if __name__ == "__main__":
     unittest.main()

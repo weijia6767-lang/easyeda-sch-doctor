@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import math
+import shutil
 from pathlib import Path
 from typing import Any
 
-from sch_doctor.cli_bridge import EdaCliBridge
+from sch_doctor.cli_bridge import EdaCliBridge, staged_project_context
 from sch_doctor.esch2_parser import Esch2Document
 from sch_doctor.netlist_gate import compare_netlists
 from sch_doctor.sch_auditor import (
@@ -160,37 +161,51 @@ def _apply_nc_pins_via_cli(
     """在安全白名单确认后，通过官方 Source API 标记未连接引脚 NC。"""
     if not nc_targets:
         return 0
-    sid = bridge.open_project(eprj3_path, headless=False)
-    try:
-        targets_json = __import__("json").dumps(nc_targets, ensure_ascii=False)
-        js = f"""
-        const ready = await eda.dmt_Project.waitForReady(undefined, 60000);
-        if (!ready) throw new Error('waitForReady failed');
-        const info = await eda.dmt_Project.getCurrentProjectInfo();
-        const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
-        const schematics = await eda.dmt_Schematic.getAllSchematicsInfo();
-        const projectId = info.uuid;
-        const schematicName = schematics[0].name;
-        const pageName = pages[0].name;
-        const targets = {targets_json};
-        let doneCount = 0;
-        for (const t of targets) {{
-          const r = await eda.sch_SourcePin.setNoConnect({{
-            projectId, schematicName, pageName,
-            primitiveId: t.primitiveId,
-            pinId: t.pinId,
-            noConnect: true
-          }});
-          if (!r.ok) throw new Error('setNoConnect failed: ' + r.error.message);
-          doneCount++;
-        }}
-        await eda.sch_SourceDocument.waitForPersistReady({{ projectId, timeoutMs: 30000 }});
-        return {{ doneCount }};
-        """
-        res = bridge.invoke_js(sid, js, timeout_ms=60000)
-        return int((res.get("value") or {}).get("doneCount", 0))
-    finally:
-        bridge.close_session(sid, destroy=True)
+    with staged_project_context(eprj3_path) as target_eprj3:
+        sid = bridge.open_project(target_eprj3, headless=False)
+        try:
+            targets_json = __import__("json").dumps(nc_targets, ensure_ascii=False)
+            js = f"""
+            for (let i = 0; i < 60; i++) {{
+              const st = await eda.dmt_Project.getReadyState();
+              if (st === 'ready') break;
+              await new Promise(r => eda.sys_Timer.setTimeoutTimer('wait-' + i + '-' + Math.random(), 500, r));
+            }}
+            const ready = await eda.dmt_Project.waitForReady(undefined, 60000);
+            if (!ready) throw new Error('waitForReady failed');
+            const info = await eda.dmt_Project.getCurrentProjectInfo();
+            const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+            const schematics = await eda.dmt_Schematic.getAllSchematicsInfo();
+            const projectId = info.uuid;
+            const schematicName = schematics[0].name;
+            const pageName = pages[0].name;
+            const targets = {targets_json};
+            let doneCount = 0;
+            for (const t of targets) {{
+              const r = await eda.sch_SourcePin.setNoConnect({{
+                projectId, schematicName, pageName,
+                primitiveId: t.primitiveId,
+                pinId: t.pinId,
+                noConnect: true
+              }});
+              if (!r.ok) throw new Error('setNoConnect failed: ' + r.error.message);
+              doneCount++;
+            }}
+            await eda.sch_SourceDocument.waitForPersistReady({{ projectId, timeoutMs: 30000 }});
+            return {{ doneCount }};
+            """
+            res = bridge.invoke_js(sid, js, timeout_ms=60000)
+            done_count = int((res.get("value") or {}).get("doneCount", 0))
+        finally:
+            bridge.close_session(sid, destroy=True)
+
+        # 若为暂存目录，将修改后的 sch 目录同步回原工程目录
+        if target_eprj3.resolve() != eprj3_path.resolve():
+            src_sch = target_eprj3.parent / "sch"
+            dst_sch = eprj3_path.parent / "sch"
+            if src_sch.exists():
+                shutil.copytree(src_sch, dst_sch, dirs_exist_ok=True)
+        return done_count
 
 
 def fix_project_with_gate(

@@ -8,7 +8,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
-from sch_doctor.cli_bridge import EdaCliBridge
+from sch_doctor.cli_bridge import EdaCliBridge, staged_project_context
 from sch_doctor.esch2_parser import Esch2Document
 from sch_doctor.netlist_gate import parse_protel2_netlist
 
@@ -46,8 +46,8 @@ def _is_on_grid(val: Any, step: float = 5.0) -> bool:
 
 def _wire_connected_flags(
     wires: list[dict[str, Any]], flags: list[dict[str, Any]]
-) -> dict[str, list[dict[str, Any]]]:
-    """通过导线端点与网络符号锚点邻接关系，推断每组 `WIRE` 所连接的网络符号。"""
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, int]]:
+    """通过导线端点与网络符号锚点邻接关系，推断每组 `WIRE` 所连接的网络符号及其连通分量 ID。"""
     point_to_wires: dict[tuple[float, float], list[str]] = defaultdict(list)
     wire_points: dict[str, set[tuple[float, float]]] = defaultdict(set)
 
@@ -66,9 +66,11 @@ def _wire_connected_flags(
         if k is not None:
             flag_at_point[k].append(fl)
 
-    # 在同一物理连通分量内传播已触达的网络符号
+    # 在同一物理连通分量内传播已触达的网络符号及分量编号
     wire_to_flags: dict[str, list[dict[str, Any]]] = {}
+    wire_to_comp: dict[str, int] = {}
     visited: set[str] = set()
+    comp_idx = 0
     for w in wires:
         start_id = w["id"]
         if start_id in visited:
@@ -88,8 +90,10 @@ def _wire_connected_flags(
                         queue.append(nxt)
         for wid in comp_wires:
             wire_to_flags[wid] = found_flags
+            wire_to_comp[wid] = comp_idx
+        comp_idx += 1
 
-    return wire_to_flags
+    return wire_to_flags, wire_to_comp
 
 
 def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
@@ -103,11 +107,11 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
 
     issues: list[dict[str, Any]] = []
 
-    # 1. 缺失 Device / Footprint 检查（不可盲修）
+    # 1. 缺失 Device / Footprint 检查（不可盲修，兼容从内嵌 DEVICE 文档继承 Footprint）
     for comp in regulars:
         if str(comp.get("convert_to_pcb") or "yes").lower() == "no":
             continue
-        if not comp.get("device") or not comp.get("footprint"):
+        if not comp.get("device") or not comp.get("effective_footprint"):
             issues.append({
                 "code": "MISSING_FOOTPRINT_OR_DEVICE",
                 "severity": "error",
@@ -153,13 +157,15 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
             })
 
     # 3. 导线冗余 NET 属性 + 网格偏移 + 紧贴端点遮挡检查
-    wire_to_flags = _wire_connected_flags(wires, flags)
+    wire_to_flags, wire_to_comp = _wire_connected_flags(wires, flags)
+    seen_nets_by_comp: dict[int, set[str]] = defaultdict(set)
     for w in wires:
         wid = w["id"]
+        comp_id = wire_to_comp.get(wid, -1)
         connected_flag_names = {
             str(fl.get("global_net_name") or "").upper() for fl in wire_to_flags.get(wid, [])
         }
-        seen_nets: set[str] = set()
+        seen_nets = seen_nets_by_comp[comp_id]
         for nattr in w["net_attrs"]:
             net_val = str(nattr.get("value") or "")
             net_upper = net_val.upper()
@@ -228,30 +234,36 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
 
 def _cli_collect_sch_diagnostics(bridge: EdaCliBridge, eprj3_path: Path) -> dict[str, Any]:
     """通过嘉立创 EDA CLI 打开工程并采集 DRC、网表与重叠检查结果。"""
-    sid = bridge.open_project(eprj3_path, headless=False)
-    try:
-        js = """
-        const ready = await eda.dmt_Project.waitForReady(undefined, 60000);
-        if (!ready) throw new Error('waitForReady failed');
-        const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
-        const pageResults = [];
-        for (const p of pages) {
-          const tabId = await eda.dmt_EditorControl.openDocument(p.uuid);
-          if (!tabId) throw new Error('openDocument failed: ' + p.name);
-          await eda.dmt_EditorControl.waitForDocumentReady(tabId, 30000);
-          await eda.dmt_EditorControl.activateDocument(tabId);
-          await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 60000 });
-          const drc = await eda.sch_Drc.check(true, false, true);
-          const overlaps = await eda.sch_Document.checkComponentOverlaps();
-          pageResults.push({ pageName: p.name, pageUuid: p.uuid, drc, overlaps });
-        }
-        const netlistProtel = await eda.sch_Netlist.getNetlist('Protel2');
-        return { pages: pageResults, netlistProtel };
-        """
-        res = bridge.invoke_js(sid, js, timeout_ms=90000)
-        return res["value"]
-    finally:
-        bridge.close_session(sid, destroy=True)
+    with staged_project_context(eprj3_path) as target_eprj3:
+        sid = bridge.open_project(target_eprj3, headless=False)
+        try:
+            js = """
+            for (let i = 0; i < 60; i++) {
+              const st = await eda.dmt_Project.getReadyState();
+              if (st === 'ready') break;
+              await new Promise(r => eda.sys_Timer.setTimeoutTimer('wait-' + i + '-' + Math.random(), 500, r));
+            }
+            const ready = await eda.dmt_Project.waitForReady(undefined, 60000);
+            if (!ready) throw new Error('waitForReady failed');
+            const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+            const pageResults = [];
+            for (const p of pages) {
+              const tabId = await eda.dmt_EditorControl.openDocument(p.uuid);
+              if (!tabId) throw new Error('openDocument failed: ' + p.name);
+              await eda.dmt_EditorControl.waitForDocumentReady(tabId, 30000);
+              await eda.dmt_EditorControl.activateDocument(tabId);
+              await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 60000 });
+              const drc = await eda.sch_Drc.check(true, false, true);
+              const overlaps = await eda.sch_Document.checkComponentOverlaps();
+              pageResults.push({ pageName: p.name, pageUuid: p.uuid, drc, overlaps });
+            }
+            const netlistProtel = await eda.sch_Netlist.getNetlist('Protel2');
+            return { pages: pageResults, netlistProtel };
+            """
+            res = bridge.invoke_js(sid, js, timeout_ms=90000)
+            return res["value"]
+        finally:
+            bridge.close_session(sid, destroy=True)
 
 
 def audit_project(
@@ -318,6 +330,18 @@ def audit_project(
                     "primitives": prim_names,
                     "raw": item,
                 })
+                if rule in {"CHECKFLOATPIN", "SHOWFLOATING", "SHOWDANDLING"}:
+                    static_issues.append({
+                        "code": f"DRC_{rule}",
+                        "severity": "warning" if dtype == "warn" else "error",
+                        "auto_fixable": False,
+                        "target_id": prim_names or rule,
+                        "designator_or_net": prim_names or rule,
+                        "file": esch2_files[0].as_posix() if esch2_files else "",
+                        "message": f"官方 DRC 检出未连接/悬空风险 ({rule}): {prim_names}",
+                        "suggestion": "请核实该引脚/线段是否遗漏连线，或确认后人工标记 No-Connect。",
+                        "location": None,
+                    })
 
     auto_fixable_issues = [i for i in static_issues if i.get("auto_fixable")]
     manual_issues = [i for i in static_issues if not i.get("auto_fixable")]

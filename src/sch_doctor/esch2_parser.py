@@ -71,7 +71,9 @@ class Esch2Document:
         self.records = records
         self.ends_with_newline = ends_with_newline
         self.symbols_meta: dict[str, dict[str, Any]] = {}
+        self.devices_meta: dict[str, dict[str, Any]] = {}
         self._index_symbols()
+        self._index_devices()
 
     @classmethod
     def load(cls, path: Path) -> Esch2Document:
@@ -104,6 +106,20 @@ class Esch2Document:
                 self.symbols_meta[rec.doc_uuid] = {
                     "title": str(rec.payload.get("title", "")),
                     "docType": rec.payload.get("docType"),
+                }
+
+    def _index_devices(self) -> None:
+        """索引内嵌 `DEVICE` 文档的标题与默认封装 UUID。"""
+        self.devices_meta.clear()
+        for rec in self.records:
+            if rec.deleted or rec.doc_type != "DEVICE":
+                continue
+            if rec.record_type == "META" and isinstance(rec.payload, dict):
+                attrs = rec.payload.get("attributes") or {}
+                self.devices_meta[rec.doc_uuid] = {
+                    "title": str(rec.payload.get("title", "")),
+                    "footprint": attrs.get("Footprint"),
+                    "symbol": attrs.get("Symbol"),
                 }
 
     def dump(self, path: Path) -> None:
@@ -158,6 +174,15 @@ class Esch2Document:
                 else:
                     net_flag_kind = "power"
 
+            dev_uuid = (attr_map.get("Device") or {}).get("value")
+            own_fp = (attr_map.get("Footprint") or {}).get("value")
+            if own_fp is not None:
+                effective_fp = own_fp
+            elif dev_uuid and str(dev_uuid) in self.devices_meta:
+                effective_fp = self.devices_meta[str(dev_uuid)].get("footprint")
+            else:
+                effective_fp = None
+
             components.append({
                 "id": cid,
                 "line_no": rec.line_no,
@@ -174,8 +199,9 @@ class Esch2Document:
                 "global_net_name": global_net,
                 "is_drawing": is_drawing,
                 "designator": (attr_map.get("Designator") or {}).get("value"),
-                "device": (attr_map.get("Device") or {}).get("value"),
-                "footprint": (attr_map.get("Footprint") or {}).get("value"),
+                "device": dev_uuid,
+                "footprint": own_fp,
+                "effective_footprint": effective_fp,
                 "supplier_part": (attr_map.get("Supplier Part") or {}).get("value"),
                 "convert_to_pcb": (attr_map.get("Convert to PCB") or {}).get("value"),
                 "attrs": attr_map,

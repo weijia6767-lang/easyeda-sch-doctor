@@ -1,0 +1,58 @@
+"""针对 3 个内置案例的端到端静态+安全门禁回归测试（可离线运行，不污染 examples/ 原件）。"""
+
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from sch_doctor.run_agent import run_agent_workflow
+from sch_doctor.sch_auditor import audit_project, resolve_project_eprj3
+
+
+class TestEndToEndCases(unittest.TestCase):
+    def test_three_cases_static_end_to_end(self) -> None:
+        cases_dir = ROOT / "examples"
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td)
+
+            # Case 1
+            c1 = work / "case1"
+            shutil.copytree(cases_dir / "case1_555_breathing_led", c1)
+            res1 = run_agent_workflow(resolve_project_eprj3(c1), mode="host", apply=True, static_only=True)
+            after1 = audit_project(resolve_project_eprj3(c1), static_only=True)
+            self.assertGreater(res1["audit_before"]["auto_fixable_count"], 0)
+            self.assertEqual(res1["audit_before"]["manual_only_count"], 0)
+            self.assertEqual(after1["summary"]["auto_fixable_count"], 0)
+            self.assertEqual(after1["summary"]["manual_only_count"], 0)
+
+            # Case 2
+            c2 = work / "case2"
+            shutil.copytree(cases_dir / "case2_lint_defects_board", c2)
+            res2 = run_agent_workflow(resolve_project_eprj3(c2), mode="host", apply=True, static_only=True)
+            after2 = audit_project(resolve_project_eprj3(c2), static_only=True)
+            self.assertIn("NET_LABEL_OFF_GRID", res2["decision"]["approved_rules"])
+            self.assertIn("LABEL_PIN_OVERLAP", res2["decision"]["approved_rules"])
+            self.assertEqual(after2["summary"]["auto_fixable_count"], 0)
+            self.assertEqual(after2["summary"]["manual_only_count"], 0)
+
+            # Case 3
+            c3 = work / "case3"
+            shutil.copytree(cases_dir / "case3_boundary_fault_board", c3)
+            res3 = run_agent_workflow(resolve_project_eprj3(c3), mode="host", apply=True, static_only=True)
+            after3 = audit_project(resolve_project_eprj3(c3), static_only=True)
+            self.assertEqual(after3["summary"]["auto_fixable_count"], 0)
+            self.assertGreaterEqual(after3["summary"]["manual_only_count"], 1)
+            self.assertTrue(
+                any(i["code"] == "MISSING_FOOTPRINT_OR_DEVICE" for i in after3["issues"])
+            )
+            self.assertTrue(
+                any(n["code"] == "MISSING_FOOTPRINT_OR_DEVICE" for n in res3["decision"]["reject_manual_notes"])
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

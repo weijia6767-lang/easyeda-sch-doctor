@@ -7,8 +7,11 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 
 class EdaCliError(RuntimeError):
@@ -169,3 +172,58 @@ class EdaCliBridge:
             return res
         finally:
             tmp_path.unlink(missing_ok=True)
+
+
+def get_app_project_dirs() -> list[Path]:
+    """读取本机嘉立创 EDA / EasyEDA Pro 配置的工程根目录 (`APP_PROJECT_DIR`)。"""
+    docs = Path.home() / "Documents"
+    candidates = [
+        docs / "LCEDA-Pro" / "config.json",
+        docs / "EasyEDA-Pro" / "config.json",
+    ]
+    dirs: list[Path] = []
+    for cfg in candidates:
+        if cfg.is_file():
+            try:
+                data = json.loads(cfg.read_text(encoding="utf-8"))
+                for raw in data.get("APP_PROJECT_DIR") or []:
+                    p = Path(str(raw))
+                    if p.exists():
+                        dirs.append(p.resolve())
+            except (OSError, json.JSONDecodeError):
+                continue
+        default_proj = cfg.parent / "projects"
+        if default_proj.exists():
+            dirs.append(default_proj.resolve())
+    return dirs
+
+
+@contextmanager
+def staged_project_context(eprj3_path: Path) -> Iterator[Path]:
+    """若工程位于 `APP_PROJECT_DIR` 之外或目录名与 `.eprj3` 不一致，则自动暂存到受支持的工程目录下供 CLI 打开。"""
+    resolved = eprj3_path.resolve()
+    proj_dir = resolved.parent
+    app_dirs = get_app_project_dirs()
+
+    in_app_dir = any(
+        resolved.is_relative_to(root) for root in app_dirs
+    )
+    name_matches = proj_dir.name == resolved.stem
+
+    if in_app_dir and name_matches:
+        yield resolved
+        return
+
+    if not app_dirs:
+        yield resolved
+        return
+
+    stage_parent = app_dirs[0] / f"_sch_doctor_stage_{uuid.uuid4().hex[:8]}"
+    staged_dir = stage_parent / resolved.stem
+    try:
+        stage_parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(proj_dir, staged_dir)
+        yield staged_dir / resolved.name
+    finally:
+        time.sleep(0.4)
+        shutil.rmtree(stage_parent, ignore_errors=True)
