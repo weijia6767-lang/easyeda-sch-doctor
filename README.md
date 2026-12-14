@@ -33,7 +33,7 @@
 
 ### 2. 获取仓库与挂载为 Agent Skill
 ```bash
-git clone <你的仓库地址> easyeda-sch-doctor
+git clone https://github.com/weijia6767-lang/easyeda-sch-doctor.git easyeda-sch-doctor
 cd easyeda-sch-doctor
 ```
 - **挂载到 Google Antigravity / Claude Code**：将根目录 `SKILL.md`（或整个仓库文件夹）复制到全局 Skills 目录（例如 `~/.gemini/config/skills/easyeda-sch-doctor/SKILL.md` 或 `~/.claude/skills/easyeda-sch-doctor/SKILL.md`），即可在对话中直接唤起 `easyeda-sch-doctor` Skill。
