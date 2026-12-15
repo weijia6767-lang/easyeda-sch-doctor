@@ -234,7 +234,7 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
 
 def _cli_collect_sch_diagnostics(bridge: EdaCliBridge, eprj3_path: Path) -> dict[str, Any]:
     """通过嘉立创 EDA CLI 打开工程并采集 DRC、网表与重叠检查结果。"""
-    with staged_project_context(eprj3_path) as target_eprj3:
+    with staged_project_context(eprj3_path, bridge=bridge) as target_eprj3:
         sid = bridge.open_project(target_eprj3, headless=False)
         try:
             js = """

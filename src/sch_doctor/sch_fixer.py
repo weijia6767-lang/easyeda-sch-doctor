@@ -161,7 +161,7 @@ def _apply_nc_pins_via_cli(
     """在安全白名单确认后，通过官方 Source API 标记未连接引脚 NC。"""
     if not nc_targets:
         return 0
-    with staged_project_context(eprj3_path) as target_eprj3:
+    with staged_project_context(eprj3_path, bridge=bridge) as target_eprj3:
         sid = bridge.open_project(target_eprj3, headless=False)
         try:
             targets_json = __import__("json").dumps(nc_targets, ensure_ascii=False)

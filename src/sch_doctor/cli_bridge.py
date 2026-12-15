@@ -138,6 +138,14 @@ class EdaCliBridge:
             raise EdaCliError(f"打开工程失败: {res.get('error')}")
         return str(res["value"]["sessionId"])
 
+    def list_sessions(self) -> list[dict[str, Any]]:
+        """列出当前运行的全部编辑器会话。"""
+        res = self.run_cli(["session", "list"], timeout=20)
+        if not res.get("ok"):
+            return []
+        val = res.get("value")
+        return val if isinstance(val, list) else []
+
     def close_session(self, session_id: str, destroy: bool = True) -> dict[str, Any]:
         """关闭由 CLI 创建的编辑器会话。"""
         args = ["session", "close", "--session", session_id]
@@ -198,9 +206,35 @@ def get_app_project_dirs() -> list[Path]:
     return dirs
 
 
+def _is_project_open_in_sessions(
+    resolved_eprj3: Path, bridge: EdaCliBridge | None
+) -> bool:
+    """判断目标工程是否已在活跃的编辑器会话中打开（避免二次 open 落到空白页）。"""
+    if bridge is None:
+        return False
+    try:
+        sessions = bridge.list_sessions()
+    except Exception:
+        return False
+    if not isinstance(sessions, list):
+        return False
+    target_posix = resolved_eprj3.as_posix().lower()
+    stem = resolved_eprj3.stem
+    for sess in sessions:
+        if not isinstance(sess, dict) or sess.get("status") != "alive":
+            continue
+        spath = str(sess.get("path") or "").replace("\\", "/").lower()
+        stitle = str(sess.get("title") or "")
+        if spath == target_posix or (stem and stem in stitle):
+            return True
+    return False
+
+
 @contextmanager
-def staged_project_context(eprj3_path: Path) -> Iterator[Path]:
-    """若工程位于 `APP_PROJECT_DIR` 之外或目录名与 `.eprj3` 不一致，则自动暂存到受支持的工程目录下供 CLI 打开。"""
+def staged_project_context(
+    eprj3_path: Path, bridge: EdaCliBridge | None = None
+) -> Iterator[Path]:
+    """若工程位于 `APP_PROJECT_DIR` 之外、目录名不匹配或已在 GUI 打开，则自动暂存到受支持的工程目录下供 CLI 打开。"""
     resolved = eprj3_path.resolve()
     proj_dir = resolved.parent
     app_dirs = get_app_project_dirs()
@@ -209,8 +243,9 @@ def staged_project_context(eprj3_path: Path) -> Iterator[Path]:
         resolved.is_relative_to(root) for root in app_dirs
     )
     name_matches = proj_dir.name == resolved.stem
+    already_open = _is_project_open_in_sessions(resolved, bridge)
 
-    if in_app_dir and name_matches:
+    if in_app_dir and name_matches and not already_open:
         yield resolved
         return
 

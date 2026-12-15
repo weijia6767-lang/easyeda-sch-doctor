@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from sch_doctor.cli_bridge import EdaCliBridge, EdaCliError
+from sch_doctor.cli_bridge import EdaCliBridge, EdaCliError, staged_project_context
 
 
 class TestCliBridge(unittest.TestCase):
@@ -49,6 +49,28 @@ class TestCliBridge(unittest.TestCase):
 
         self.assertEqual(len(created_files), 1)
         self.assertFalse(created_files[0].exists())
+
+    def test_staged_context_stages_when_already_open_in_gui(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            proj_dir = root / "MyBoard"
+            proj_dir.mkdir(parents=True)
+            eprj3 = proj_dir / "MyBoard.eprj3"
+            eprj3.write_text("{}", encoding="utf-8")
+
+            fake_bridge = MagicMock()
+            fake_bridge.list_sessions.return_value = [
+                {"sessionId": "s1", "status": "alive", "origin": "user", "path": None, "title": "MyBoard | 嘉立创EDA(专业版)"}
+            ]
+
+            with patch("sch_doctor.cli_bridge.get_app_project_dirs", return_value=[root]):
+                with staged_project_context(eprj3, bridge=fake_bridge) as target:
+                    self.assertNotEqual(target.resolve(), eprj3.resolve())
+                    self.assertTrue(target.is_file())
+                    self.assertEqual(target.name, "MyBoard.eprj3")
+                    self.assertIn("_sch_doctor_stage_", target.as_posix())
 
 
 if __name__ == "__main__":
