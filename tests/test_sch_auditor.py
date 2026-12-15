@@ -28,14 +28,15 @@ DEFECTIVE_ESCH2 = "\n".join([
     '{"type":"ATTR","ticket":11,"id":"b2"}||{"parentId":"c_c1","key":"Device","value":""}|',
     '{"type":"ATTR","ticket":11,"id":"b3"}||{"parentId":"c_c1","key":"Footprint","value":null}|',
     '{"type":"ATTR","ticket":11,"id":"b4"}||{"parentId":"c_c1","key":"Designator","value":"C1"}|',
-    # 倒置 GND (rotation=180)
-    '{"type":"COMPONENT","ticket":12,"id":"gnd_up"}||{"partId":"pid","x":200,"y":350,"rotation":180,"isMirror":false}|',
+    # 倒置 GND (rotation=180)，带水平折弯且下方无阻挡，可安全镜像引线扶正
+    '{"type":"COMPONENT","ticket":12,"id":"gnd_up"}||{"partId":"pid","x":240,"y":350,"rotation":180,"isMirror":false}|',
     '{"type":"ATTR","ticket":12,"id":"g1"}||{"parentId":"gnd_up","key":"Symbol","value":"sym_gnd"}|',
     '{"type":"ATTR","ticket":12,"id":"g2"}||{"parentId":"gnd_up","key":"Global Net Name","value":"GND"}|',
     # 连接到倒置 GND 的导线且带冗余 NET 标签
     '{"type":"WIRE","ticket":13,"id":"w1"}||{"groupId":"","locked":false}|',
-    '{"type":"LINE","ticket":13,"id":"l1"}||{"lineGroup":"w1","startX":200,"startY":330,"endX":200,"endY":350}|',
-    '{"type":"ATTR","ticket":13,"id":"wn1"}||{"parentId":"w1","key":"NET","value":"GND","x":200,"y":340}|',
+    '{"type":"LINE","ticket":13,"id":"l1a"}||{"lineGroup":"w1","startX":220,"startY":330,"endX":240,"endY":330}|',
+    '{"type":"LINE","ticket":13,"id":"l1"}||{"lineGroup":"w1","startX":240,"startY":330,"endX":240,"endY":350}|',
+    '{"type":"ATTR","ticket":13,"id":"wn1"}||{"parentId":"w1","key":"NET","value":"GND","x":240,"y":340}|',
     # 离网信号线标签 (x=302.5)
     '{"type":"WIRE","ticket":14,"id":"w2"}||{"groupId":"","locked":false}|',
     '{"type":"LINE","ticket":14,"id":"l2"}||{"lineGroup":"w2","startX":300,"startY":300,"endX":305,"endY":300}|',
@@ -96,6 +97,42 @@ class TestSchAuditor(unittest.TestCase):
             self.assertNotIn("MISSING_FOOTPRINT_OR_DEVICE", codes)
             self.assertEqual(codes.count("REDUNDANT_WIRE_NET"), 1)
             self.assertEqual(issues[0]["target_id"], "n2")
+
+    def test_inverted_flag_obstructed_marked_manual_and_flag_wire_overlap_detected(self) -> None:
+        from sch_doctor.sch_auditor import audit_esch2_static
+
+        esch2 = "\n".join([
+            '{"type":"DOCHEAD","ticket":1}||{"docType":"SYMBOL","uuid":"sym_gnd"}|',
+            '{"type":"META","ticket":1,"id":"META"}||{"title":"Ground-GND","docType":18}|',
+            '{"type":"DOCHEAD","ticket":2}||{"docType":"SCH_PAGE","uuid":"p1"}|',
+            '{"type":"META","ticket":2,"id":"META"}||{"title":"P1"}|',
+            # 场景 A：rot=0 GND 主体压在向下引线上 -> 检出 FLAG_WIRE_OVERLAP
+            '{"type":"COMPONENT","ticket":10,"id":"gnd_overlap"}||{"partId":"p","x":100,"y":200,"rotation":0,"isMirror":false}|',
+            '{"type":"ATTR","ticket":10,"id":"ga1"}||{"parentId":"gnd_overlap","key":"Symbol","value":"sym_gnd"}|',
+            '{"type":"ATTR","ticket":10,"id":"ga2"}||{"parentId":"gnd_overlap","key":"Global Net Name","value":"GND"}|',
+            '{"type":"WIRE","ticket":11,"id":"w_ov"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":11,"id":"lov1"}||{"lineGroup":"w_ov","startX":80,"startY":180,"endX":100,"endY":180}|',
+            '{"type":"LINE","ticket":11,"id":"lov2"}||{"lineGroup":"w_ov","startX":100,"startY":180,"endX":100,"endY":200}|',
+            # 场景 B：rot=180 倒置 GND，但下方有横向导线阻挡镜像 -> 不可盲修(auto_fixable=False)
+            '{"type":"COMPONENT","ticket":12,"id":"gnd_blocked"}||{"partId":"p","x":200,"y":200,"rotation":180,"isMirror":false}|',
+            '{"type":"ATTR","ticket":12,"id":"gb1"}||{"parentId":"gnd_blocked","key":"Symbol","value":"sym_gnd"}|',
+            '{"type":"ATTR","ticket":12,"id":"gb2"}||{"parentId":"gnd_blocked","key":"Global Net Name","value":"GND"}|',
+            '{"type":"WIRE","ticket":13,"id":"w_blk"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":13,"id":"lb1"}||{"lineGroup":"w_blk","startX":180,"startY":180,"endX":200,"endY":180}|',
+            '{"type":"LINE","ticket":13,"id":"lb2"}||{"lineGroup":"w_blk","startX":200,"startY":180,"endX":200,"endY":200}|',
+            '{"type":"WIRE","ticket":14,"id":"w_obs"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":14,"id":"lo1"}||{"lineGroup":"w_obs","startX":180,"startY":165,"endX":220,"endY":165}|',
+        ]) + "\n"
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "P1.esch2"
+            p.write_text(esch2, encoding="utf-8", newline="\n")
+            issues = audit_esch2_static(p)
+            by_target = {i["target_id"]: i for i in issues}
+            self.assertEqual(by_target["gnd_overlap"]["code"], "FLAG_WIRE_OVERLAP")
+            self.assertTrue(by_target["gnd_overlap"]["auto_fixable"])
+            self.assertEqual(by_target["gnd_blocked"]["code"], "INVERTED_NET_FLAG")
+            self.assertFalse(by_target["gnd_blocked"]["auto_fixable"])
 
 
 if __name__ == "__main__":

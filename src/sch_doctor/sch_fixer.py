@@ -21,6 +21,7 @@ from sch_doctor.sch_auditor import (
 DEFAULT_AUTO_RULES = {
     "REDUNDANT_WIRE_NET",
     "INVERTED_NET_FLAG",
+    "FLAG_WIRE_OVERLAP",
     "NET_LABEL_OFF_GRID",
     "LABEL_PIN_OVERLAP",
 }
@@ -97,24 +98,66 @@ def fix_esch2_static(
     if remove_attr_ids and not dry_run:
         doc.remove_records_by_ids(remove_attr_ids)
 
-    # 2. 扶正倒置的电源/地符号（保持引脚连接坐标不变，仅恢复标准朝向 0°）
-    if "INVERTED_NET_FLAG" in enabled_rules:
+    # 2. 安全处理倒置与压线网络符号（避免盲目旋转造成符号压线重叠）
+    flag_rules = {"INVERTED_NET_FLAG", "FLAG_WIRE_OVERLAP"} & enabled_rules
+    if flag_rules:
         seen_flags: set[str] = set()
         for issue in issues:
-            if issue["code"] != "INVERTED_NET_FLAG":
+            if issue["code"] not in flag_rules or not issue.get("auto_fixable"):
                 continue
             fid = str(issue["target_id"])
             if fid in seen_flags:
                 continue
             seen_flags.add(fid)
-            if not dry_run:
-                doc.update_record_payload(fid, lambda p: {**p, "rotation": 0})
-            fixed_inverted_flags += 1
-            applied_actions.append({
-                "rule": "INVERTED_NET_FLAG",
-                "target_id": fid,
-                "detail": f"将倒置网络符号 {issue['designator_or_net']} 旋转恢复为 0°",
-            })
+
+            meta = issue.get("meta") or {}
+            strategy = meta.get("fix_strategy") or "rotate_only"
+
+            if strategy == "rotate_only":
+                if not dry_run:
+                    doc.update_record_payload(fid, lambda p: {**p, "rotation": 0})
+                fixed_inverted_flags += 1
+                applied_actions.append({
+                    "rule": issue["code"],
+                    "target_id": fid,
+                    "detail": f"将网络符号 {issue['designator_or_net']} 旋转扶正为 0°（无压线碰撞）",
+                })
+            elif strategy == "flip_stub_and_rotate":
+                fp = meta.get("flip_plan") or {}
+                line_id = str(fp.get("line_id") or "")
+                old_x = float(fp.get("old_x", 0))
+                old_y = float(fp.get("old_y", 0))
+                new_y = fp.get("new_y")
+                if line_id and new_y is not None:
+                    if not dry_run:
+                        def _update_line_end(
+                            lp: dict[str, Any], ox: float = old_x, oy: float = old_y, ny: Any = new_y
+                        ) -> dict[str, Any]:
+                            np = dict(lp)
+                            if abs(float(np.get("startX", 0)) - ox) < 1e-3 and abs(float(np.get("startY", 0)) - oy) < 1e-3:
+                                np["startY"] = ny
+                            elif abs(float(np.get("endX", 0)) - ox) < 1e-3 and abs(float(np.get("endY", 0)) - oy) < 1e-3:
+                                np["endY"] = ny
+                            return np
+
+                        doc.update_record_payload(line_id, _update_line_end)
+                        doc.update_record_payload(fid, lambda p, ny=new_y: {**p, "y": ny, "rotation": 0})
+                    fixed_inverted_flags += 1
+                    applied_actions.append({
+                        "rule": issue["code"],
+                        "target_id": fid,
+                        "detail": f"镜像引线至 y={new_y} 并将 {issue['designator_or_net']} 扶正为 0°",
+                    })
+            elif strategy == "rotate_away_from_wire":
+                target_rot = int(meta.get("target_rotation", 180)) % 360
+                if not dry_run:
+                    doc.update_record_payload(fid, lambda p, r=target_rot: {**p, "rotation": r})
+                fixed_inverted_flags += 1
+                applied_actions.append({
+                    "rule": issue["code"],
+                    "target_id": fid,
+                    "detail": f"将压线网络符号 {issue['designator_or_net']} 旋转至 {target_rot}° 以消除重叠",
+                })
 
     # 3. 网格对齐与避让遮挡（跳过已被标记删除的冗余属性）
     label_targets: dict[str, dict[str, Any]] = {}

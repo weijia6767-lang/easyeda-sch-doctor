@@ -44,6 +44,144 @@ def _is_on_grid(val: Any, step: float = 5.0) -> bool:
     return abs(v - round(v / step) * step) < 1e-4
 
 
+def _flag_body_direction(kind: str | None, rot: int) -> tuple[int, int]:
+    """返回电源/地符号主体相对连接锚点的延伸单位向量。"""
+    norm_rot = rot % 360
+    if kind == "ground":
+        return {
+            0: (0, -1),
+            90: (1, 0),
+            180: (0, 1),
+            270: (-1, 0),
+        }.get(norm_rot, (0, 0))
+    if kind == "power":
+        return {
+            0: (0, 1),
+            90: (-1, 0),
+            180: (0, -1),
+            270: (1, 0),
+        }.get(norm_rot, (0, 0))
+    return (0, 0)
+
+
+def _line_dir_from_anchor(fx: float, fy: float, ox: float, oy: float) -> tuple[int, int]:
+    dx = ox - fx
+    dy = oy - fy
+    if abs(dx) < 1e-3 and abs(dy) > 1e-3:
+        return (0, 1 if dy > 0 else -1)
+    if abs(dy) < 1e-3 and abs(dx) > 1e-3:
+        return (1 if dx > 0 else -1, 0)
+    return (0, 0)
+
+
+def _attached_flag_lines(
+    fl: dict[str, Any], wires: list[dict[str, Any]]
+) -> list[tuple[str, dict[str, Any], float, float]]:
+    """找出所有端点与网络符号锚点重合的导线线段 `(wire_id, line_dict, other_x, other_y)`。"""
+    fx, fy = fl.get("x"), fl.get("y")
+    if fx is None or fy is None:
+        return []
+    fx_f, fy_f = float(fx), float(fy)
+    attached: list[tuple[str, dict[str, Any], float, float]] = []
+    for w in wires:
+        wid = w["id"]
+        for ln in w.get("lines") or []:
+            sx, sy = float(ln["startX"]), float(ln["startY"])
+            ex, ey = float(ln["endX"]), float(ln["endY"])
+            if abs(sx - fx_f) < 1e-3 and abs(sy - fy_f) < 1e-3:
+                attached.append((wid, ln, ex, ey))
+            elif abs(ex - fx_f) < 1e-3 and abs(ey - fy_f) < 1e-3:
+                attached.append((wid, ln, sx, sy))
+    return attached
+
+
+def _seg_intersects_box(
+    x1: float, y1: float, x2: float, y2: float, bx1: float, by1: float, bx2: float, by2: float
+) -> bool:
+    sx1, sx2 = min(x1, x2), max(x1, x2)
+    sy1, sy2 = min(y1, y2), max(y1, y2)
+    return not (sx2 < bx1 or sx1 > bx2 or sy2 < by1 or sy1 > by2)
+
+
+def _can_safely_flip_vertical_stub(
+    fl: dict[str, Any],
+    attached: list[tuple[str, dict[str, Any], float, float]],
+    wires: list[dict[str, Any]],
+    regulars: list[dict[str, Any]],
+) -> tuple[bool, dict[str, Any] | None]:
+    """检查能否将竖直引线以折弯点为轴镜像并把符号恢复为标准 0° 而无碰撞。"""
+    if len(attached) != 1:
+        return False, None
+    fx, fy = fl.get("x"), fl.get("y")
+    if fx is None or fy is None:
+        return False, None
+    fx_f, fy_f = float(fx), float(fy)
+    wid, ln, ox, oy = attached[0]
+    if abs(ox - fx_f) >= 1e-3 or abs(oy - fy_f) < 1e-3:
+        return False, None
+
+    # 确认 (ox, oy) 在同组内还连接有其他线段（说明是折弯点而非器件直连引脚）
+    has_bend = False
+    for other_ln in next((w["lines"] for w in wires if w["id"] == wid), []):
+        if other_ln["id"] == ln["id"]:
+            continue
+        osx, osy = float(other_ln["startX"]), float(other_ln["startY"])
+        oex, oey = float(other_ln["endX"]), float(other_ln["endY"])
+        if (abs(osx - ox) < 1e-3 and abs(osy - oy) < 1e-3) or (
+            abs(oex - ox) < 1e-3 and abs(oey - oy) < 1e-3
+        ):
+            has_bend = True
+            break
+    if not has_bend:
+        return False, None
+
+    new_y_f = 2.0 * oy - fy_f
+    new_y: int | float = int(round(new_y_f)) if abs(new_y_f - round(new_y_f)) < 1e-6 else new_y_f
+    kind = fl.get("net_flag_kind")
+    if kind == "ground":
+        bx1, by1, bx2, by2 = fx_f - 10.0, min(oy, new_y_f - 20.0), fx_f + 10.0, max(oy, new_y_f)
+    elif kind == "power":
+        bx1, by1, bx2, by2 = fx_f - 10.0, min(oy, new_y_f), fx_f + 10.0, max(oy, new_y_f + 15.0)
+    else:
+        return False, None
+
+    # 检查是否与其他导线碰撞
+    for w in wires:
+        if w["id"] == wid:
+            continue
+        for oln in w.get("lines") or []:
+            if _seg_intersects_box(
+                float(oln["startX"]),
+                float(oln["startY"]),
+                float(oln["endX"]),
+                float(oln["endY"]),
+                bx1,
+                by1,
+                bx2,
+                by2,
+            ):
+                return False, None
+
+    # 检查是否侵入常规器件安全框
+    for comp in regulars:
+        cx, cy = comp.get("x"), comp.get("y")
+        if cx is None or cy is None:
+            continue
+        cx_f, cy_f = float(cx), float(cy)
+        if not (cx_f + 25.0 < bx1 or cx_f - 25.0 > bx2 or cy_f + 25.0 < by1 or cy_f - 25.0 > by2):
+            return False, None
+
+    return True, {
+        "wire_id": wid,
+        "line_id": ln["id"],
+        "bend_x": ox,
+        "bend_y": oy,
+        "old_x": fx,
+        "old_y": fy,
+        "new_y": new_y,
+    }
+
+
 def _wire_connected_flags(
     wires: list[dict[str, Any]], flags: list[dict[str, Any]]
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, int]]:
@@ -124,36 +262,97 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
                 "location": {"x": comp.get("x"), "y": comp.get("y")},
             })
 
-    # 2. 电源/地符号倒置检查
+    # 2. 电源/地符号压线重叠与倒置检查
     for fl in flags:
         rot = int(round(float(fl.get("rotation") or 0))) % 360
         kind = fl.get("net_flag_kind")
         net_name = str(fl.get("global_net_name") or "")
-        if kind == "ground" and rot == 180:
+        fx, fy = fl.get("x"), fl.get("y")
+        attached = _attached_flag_lines(fl, wires)
+
+        # 2.1 检查符号主体是否直接压在自身相连引线上
+        cur_dir = _flag_body_direction(kind, rot)
+        self_overlapping = False
+        if cur_dir != (0, 0) and fx is not None and fy is not None:
+            fx_f, fy_f = float(fx), float(fy)
+            for _wid, _ln, ox, oy in attached:
+                if _line_dir_from_anchor(fx_f, fy_f, ox, oy) == cur_dir:
+                    self_overlapping = True
+                    break
+
+        if self_overlapping:
+            can_flip, flip_plan = _can_safely_flip_vertical_stub(fl, attached, wires, regulars)
+            if can_flip and flip_plan is not None:
+                strategy = "flip_stub_and_rotate"
+                suggestion = f"镜像引线至 y={flip_plan['new_y']} 并将符号扶正为 0° 以消除压线重叠。"
+                meta = {"kind": kind, "rotation": rot, "fix_strategy": strategy, "flip_plan": flip_plan}
+            else:
+                strategy = "rotate_away_from_wire"
+                target_rot = (rot + 180) % 360
+                suggestion = f"将网络符号旋转至 {target_rot}° 以避开自身引线重叠。"
+                meta = {"kind": kind, "rotation": rot, "fix_strategy": strategy, "target_rotation": target_rot}
+
             issues.append({
-                "code": "INVERTED_NET_FLAG",
+                "code": "FLAG_WIRE_OVERLAP",
                 "severity": "warning",
                 "auto_fixable": True,
                 "target_id": fl["id"],
                 "designator_or_net": net_name,
                 "file": esch2_path.as_posix(),
-                "message": f"接地符号 {net_name} 当前为 180° 倒置朝上，不符合常见绘制规范。",
-                "suggestion": "可将 GND 符号扶正为 0° 朝下并检查引线避让。",
-                "location": {"x": fl.get("x"), "y": fl.get("y")},
-                "meta": {"kind": kind, "rotation": rot},
+                "message": f"网络符号 {net_name} ({rot}°) 主体压在自身相连引线上，存在视觉重叠。",
+                "suggestion": suggestion,
+                "location": {"x": fx, "y": fy},
+                "meta": meta,
             })
-        elif kind == "power" and rot == 180:
+            continue
+
+        # 2.2 倒置检查（仅在不造成压线或可安全镜像引线时自动扶正）
+        if kind in {"ground", "power"} and rot == 180:
+            rot0_dir = _flag_body_direction(kind, 0)
+            would_overlap = False
+            if rot0_dir != (0, 0) and fx is not None and fy is not None:
+                fx_f, fy_f = float(fx), float(fy)
+                for _wid, _ln, ox, oy in attached:
+                    if _line_dir_from_anchor(fx_f, fy_f, ox, oy) == rot0_dir:
+                        would_overlap = True
+                        break
+
+            if not would_overlap:
+                auto_fixable = True
+                meta = {"kind": kind, "rotation": rot, "fix_strategy": "rotate_only"}
+                suggestion = "可将符号安全扶正为 0°（不会与引线重叠）。"
+            else:
+                can_flip, flip_plan = _can_safely_flip_vertical_stub(fl, attached, wires, regulars)
+                if can_flip and flip_plan is not None:
+                    auto_fixable = True
+                    meta = {
+                        "kind": kind,
+                        "rotation": rot,
+                        "fix_strategy": "flip_stub_and_rotate",
+                        "flip_plan": flip_plan,
+                    }
+                    suggestion = f"可同步镜像引线至 y={flip_plan['new_y']} 并扶正符号为 0°（无碰撞）。"
+                else:
+                    auto_fixable = False
+                    meta = {"kind": kind, "rotation": rot, "fix_strategy": "manual_reroute"}
+                    suggestion = "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+
+            msg = (
+                f"接地符号 {net_name} 当前为 180° 倒置朝上，不符合常见绘制规范。"
+                if kind == "ground"
+                else f"电源符号 {net_name} 当前为 180° 倒置朝下。"
+            )
             issues.append({
                 "code": "INVERTED_NET_FLAG",
                 "severity": "warning",
-                "auto_fixable": True,
+                "auto_fixable": auto_fixable,
                 "target_id": fl["id"],
                 "designator_or_net": net_name,
                 "file": esch2_path.as_posix(),
-                "message": f"电源符号 {net_name} 当前为 180° 倒置朝下。",
-                "suggestion": "建议确认是否需要扶正为 0° 朝上。",
-                "location": {"x": fl.get("x"), "y": fl.get("y")},
-                "meta": {"kind": kind, "rotation": rot},
+                "message": msg,
+                "suggestion": suggestion,
+                "location": {"x": fx, "y": fy},
+                "meta": meta,
             })
 
     # 3. 导线冗余 NET 属性 + 网格偏移 + 紧贴端点遮挡检查

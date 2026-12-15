@@ -25,9 +25,9 @@ class TestEndToEndCases(unittest.TestCase):
             res1 = run_agent_workflow(resolve_project_eprj3(c1), mode="host", apply=True, static_only=True)
             after1 = audit_project(resolve_project_eprj3(c1), static_only=True)
             self.assertGreater(res1["audit_before"]["auto_fixable_count"], 0)
-            self.assertEqual(res1["audit_before"]["manual_only_count"], 0)
             self.assertEqual(after1["summary"]["auto_fixable_count"], 0)
-            self.assertEqual(after1["summary"]["manual_only_count"], 0)
+            self.assertFalse(any(i["code"] == "FLAG_WIRE_OVERLAP" for i in after1["issues"]))
+            self.assertFalse(any(i["code"] == "REDUNDANT_WIRE_NET" for i in after1["issues"]))
 
             # Case 2
             c2 = work / "case2"
@@ -37,7 +37,7 @@ class TestEndToEndCases(unittest.TestCase):
             self.assertIn("NET_LABEL_OFF_GRID", res2["decision"]["approved_rules"])
             self.assertIn("LABEL_PIN_OVERLAP", res2["decision"]["approved_rules"])
             self.assertEqual(after2["summary"]["auto_fixable_count"], 0)
-            self.assertEqual(after2["summary"]["manual_only_count"], 0)
+            self.assertFalse(any(i["code"] == "FLAG_WIRE_OVERLAP" for i in after2["issues"]))
 
             # Case 3
             c3 = work / "case3"
@@ -45,6 +45,7 @@ class TestEndToEndCases(unittest.TestCase):
             res3 = run_agent_workflow(resolve_project_eprj3(c3), mode="host", apply=True, static_only=True)
             after3 = audit_project(resolve_project_eprj3(c3), static_only=True)
             self.assertEqual(after3["summary"]["auto_fixable_count"], 0)
+            self.assertFalse(any(i["code"] == "FLAG_WIRE_OVERLAP" for i in after3["issues"]))
             self.assertGreaterEqual(after3["summary"]["manual_only_count"], 1)
             self.assertTrue(
                 any(i["code"] == "MISSING_FOOTPRINT_OR_DEVICE" for i in after3["issues"])

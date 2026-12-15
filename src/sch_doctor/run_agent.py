@@ -17,14 +17,14 @@ SYSTEM_PROMPT = """你是嘉立创 EDA 原理图规范体检与安全修复专�
 你将收到一份结构化的原理图体检 JSON 摘要，包含可自动修复项(auto_fixable=true)和不可盲修的人工项(auto_fixable=false)。
 请你严格返回如下 JSON 格式的决策方案（不要输出 Markdown 代码块之外的多余文字）：
 {
-  "approved_rules": ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"],
+  "approved_rules": ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "FLAG_WIRE_OVERLAP", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"],
   "reject_manual_notes": [
     {"code": "...", "target": "...", "advice": "给工程师的具体排查建议"}
   ],
   "summary": "一句话总结本次诊断结论"
 }
 规则约束：
-1. 只能从 ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"] 中选择本次体检确实存在且可安全自动修复的规则放入 approved_rules。
+1. 只能从 ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "FLAG_WIRE_OVERLAP", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"] 中选择本次体检确实存在且可安全自动修复的规则放入 approved_rules。
 2. 所有 auto_fixable=false 的问题（如 MISSING_FOOTPRINT_OR_DEVICE、SINGLE_PIN_NET_OR_DANGLING）严禁盲修，必须在 reject_manual_notes 中给出清晰的人工处理建议。
 """
 

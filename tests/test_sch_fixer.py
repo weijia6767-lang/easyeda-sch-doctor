@@ -77,6 +77,45 @@ class TestSchFixer(unittest.TestCase):
             self.assertFalse(res["netlist_gate"]["equivalent"])
             self.assertEqual(p1.read_bytes(), original_bytes)
 
+    def test_fixer_never_creates_flag_wire_overlap_and_fixes_existing_overlap(self) -> None:
+        from sch_doctor.sch_auditor import audit_esch2_static
+        from sch_doctor.sch_fixer import fix_esch2_static
+
+        esch2 = "\n".join([
+            '{"type":"DOCHEAD","ticket":1}||{"docType":"SYMBOL","uuid":"sym_gnd"}|',
+            '{"type":"META","ticket":1,"id":"META"}||{"title":"Ground-GND","docType":18}|',
+            '{"type":"DOCHEAD","ticket":2}||{"docType":"SCH_PAGE","uuid":"p1"}|',
+            '{"type":"META","ticket":2,"id":"META"}||{"title":"P1"}|',
+            # 已有 FLAG_WIRE_OVERLAP（无阻挡，可通过镜像引线+rot=0消除）
+            '{"type":"COMPONENT","ticket":10,"id":"gnd_overlap"}||{"partId":"p","x":100,"y":200,"rotation":0,"isMirror":false}|',
+            '{"type":"ATTR","ticket":10,"id":"ga1"}||{"parentId":"gnd_overlap","key":"Symbol","value":"sym_gnd"}|',
+            '{"type":"ATTR","ticket":10,"id":"ga2"}||{"parentId":"gnd_overlap","key":"Global Net Name","value":"GND"}|',
+            '{"type":"WIRE","ticket":11,"id":"w_ov"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":11,"id":"lov1"}||{"lineGroup":"w_ov","startX":80,"startY":180,"endX":100,"endY":180}|',
+            '{"type":"LINE","ticket":11,"id":"lov2"}||{"lineGroup":"w_ov","startX":100,"startY":180,"endX":100,"endY":200}|',
+            # 下方被相邻导线阻挡的倒置 GND（禁止盲旋成重叠）
+            '{"type":"COMPONENT","ticket":12,"id":"gnd_blocked"}||{"partId":"p","x":250,"y":200,"rotation":180,"isMirror":false}|',
+            '{"type":"ATTR","ticket":12,"id":"gb1"}||{"parentId":"gnd_blocked","key":"Symbol","value":"sym_gnd"}|',
+            '{"type":"ATTR","ticket":12,"id":"gb2"}||{"parentId":"gnd_blocked","key":"Global Net Name","value":"GND"}|',
+            '{"type":"WIRE","ticket":13,"id":"w_blk"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":13,"id":"lb1"}||{"lineGroup":"w_blk","startX":230,"startY":180,"endX":250,"endY":180}|',
+            '{"type":"LINE","ticket":13,"id":"lb2"}||{"lineGroup":"w_blk","startX":250,"startY":180,"endX":250,"endY":200}|',
+            '{"type":"WIRE","ticket":14,"id":"w_obs"}||{"groupId":""}|',
+            '{"type":"LINE","ticket":14,"id":"lo1"}||{"lineGroup":"w_obs","startX":230,"startY":165,"endX":270,"endY":165}|',
+        ]) + "\n"
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "P1.esch2"
+            p.write_text(esch2, encoding="utf-8", newline="\n")
+            res = fix_esch2_static(p, dry_run=False)
+            self.assertEqual(res["fixed_inverted_flags"], 1)
+            self.assertTrue(any(i["target_id"] == "gnd_blocked" for i in res["skipped_manual_issues"]))
+
+            after = audit_esch2_static(p)
+            after_codes = [i["code"] for i in after]
+            self.assertNotIn("FLAG_WIRE_OVERLAP", after_codes)
+            self.assertEqual(sum(1 for i in after if i.get("auto_fixable")), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
