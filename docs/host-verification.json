@@ -1,0 +1,1368 @@
+{
+  "static_only": false,
+  "requested_rules": [
+    "REDUNDANT_WIRE_NET",
+    "NET_LABEL_OFF_GRID",
+    "LABEL_PIN_OVERLAP",
+    "COMPONENT_TEXT_OVERLAP"
+  ],
+  "passed": true,
+  "cases": [
+    {
+      "net_count_before": 19,
+      "net_count_after": 19,
+      "format_checks": [
+        {
+          "phase": "before",
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 2,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "CRLF_DETECTED": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        },
+        {
+          "phase": "after",
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 2,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "CRLF_DETECTED": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "17f3618218afb9fd",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "4d5be01c8995df97",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "6265742f007cb708",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "57343447be9ed248",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b3f595b68d8ea8c9",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "380171214384c227",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ec55266ce1a30dcb",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "0cf0cd3004082a49",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "fd94ee6174a82105",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "f00098404d968f4e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "3c551418b9b39bc8",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b159b64ec1f6f1ba",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b9250d9142896368",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "a12d5cbca984db39",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "8c9e52fd3beb7799",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "fccc29e30c884e71",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "d571bcc730c349b0",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ada1ec78a1d07453",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b4cabf4657bab3b4",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "bc767de2045edb30",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2437fb0bafd56fcd",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b4ddd994128c2056",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b8bccf35d7bbfad3",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "e59cfae1dc342873",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "baca0ffd4c916af9",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "545331570ac025f6",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "3b3e666c3c2cf01e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "187590d88e11b61d",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "a53157176a9c49f7",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "388af635e6767f00",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b2a864bb5c21c61d",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "20000e9b8b34b9c7",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "d1d44ae7d987ed2e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2fefdfe63cfbb944",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "cbc137ac5f4c49a5",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "e602bece275c6052",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ad1303f58224542a",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2562dfa9c552eddb",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "c85a7eda3037305d",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "c2d95401db51fc3d",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "6ae2833fbc0e8c41",
+          "detail": "删除冗余导线网络属性 NET=TRI_WAVE"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "165a81dd817bfbba",
+          "detail": "将 PROG 移至 (410, 480)，避开估算外框。"
+        },
+        {
+          "rule": "NET_LABEL_OFF_GRID",
+          "target_id": "7cb4ee9a74e09b23",
+          "detail": "将 TRI_WAVE 移至 (730, 460)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "25e6a9b228b198ad",
+          "detail": "将 CC1 移至 (105, 545)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "d6587c98264d7ba8",
+          "detail": "将 CC2 移至 (105, 485)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "0641164ac83eeb14",
+          "detail": "将 OUT_555 移至 (740, 465)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "3ca3a35dbb0b16f3",
+          "detail": "将 TRI_WAVE 移至 (890, 430)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "4a59dd5893483ad5",
+          "detail": "将 J1.Name 移至 (130, 445)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "564b875b99fbea26",
+          "detail": "将 LED2.Designator 移至 (510, 585)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "8cd62016f76af435",
+          "detail": "将 U2.Name 移至 (770, 460)，避开估算外框。"
+        }
+      ],
+      "review": [
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 90,
+            "y": 595
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 395,
+            "y": 560
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBUS",
+          "location": {
+            "x": 400,
+            "y": 485
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 540,
+            "y": 565
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT",
+          "location": {
+            "x": 650,
+            "y": 610
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT_SW",
+          "location": {
+            "x": 630,
+            "y": 610
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 740,
+            "y": 535
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT_SW",
+          "location": {
+            "x": 750,
+            "y": 470
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "LABEL_PIN_OVERLAP",
+          "designator_or_net": "CHRG",
+          "location": {
+            "x": 440,
+            "y": 540
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "LABEL_PIN_OVERLAP",
+          "designator_or_net": "STDBY",
+          "location": {
+            "x": 500,
+            "y": 540
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "U1.Designator",
+          "location": {
+            "x": 430,
+            "y": 550
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "LED1.Name",
+          "location": {
+            "x": 450,
+            "y": 555
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "LED2.Name",
+          "location": {
+            "x": 510,
+            "y": 555
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        }
+      ],
+      "case": "case1_555_breathing_led",
+      "passed": true,
+      "fix_status": "applied",
+      "approved_rules": [
+        "COMPONENT_TEXT_OVERLAP",
+        "LABEL_PIN_OVERLAP",
+        "NET_LABEL_OFF_GRID",
+        "REDUNDANT_WIRE_NET"
+      ],
+      "before_issues": 63,
+      "before_auto": 50,
+      "before_manual": 13,
+      "before_drc": 4,
+      "after_auto": 0,
+      "after_manual": 13,
+      "after_drc": 1,
+      "after_drc_errors": 0,
+      "manual_codes": [
+        "COMPONENT_TEXT_OVERLAP",
+        "COMPONENT_TEXT_OVERLAP",
+        "COMPONENT_TEXT_OVERLAP",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "LABEL_PIN_OVERLAP",
+        "LABEL_PIN_OVERLAP"
+      ],
+      "after_drc_rules": [
+        "ATTRMATCHCODE"
+      ],
+      "netlist_equivalent": true,
+      "format_ok": true
+    },
+    {
+      "net_count_before": 19,
+      "net_count_after": 19,
+      "format_checks": [
+        {
+          "phase": "before",
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 2,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "CRLF_DETECTED": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        },
+        {
+          "phase": "after",
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 2,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "CRLF_DETECTED": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "17f3618218afb9fd",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "4d5be01c8995df97",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "6265742f007cb708",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "57343447be9ed248",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b3f595b68d8ea8c9",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "380171214384c227",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ec55266ce1a30dcb",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "0cf0cd3004082a49",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "fd94ee6174a82105",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "f00098404d968f4e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "3c551418b9b39bc8",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b159b64ec1f6f1ba",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b9250d9142896368",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "a12d5cbca984db39",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "8c9e52fd3beb7799",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "fccc29e30c884e71",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "d571bcc730c349b0",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ada1ec78a1d07453",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b4cabf4657bab3b4",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "bc767de2045edb30",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2437fb0bafd56fcd",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b4ddd994128c2056",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b8bccf35d7bbfad3",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "e59cfae1dc342873",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "baca0ffd4c916af9",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "545331570ac025f6",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "3b3e666c3c2cf01e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "187590d88e11b61d",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "a53157176a9c49f7",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "388af635e6767f00",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b2a864bb5c21c61d",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "20000e9b8b34b9c7",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "d1d44ae7d987ed2e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2fefdfe63cfbb944",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "cbc137ac5f4c49a5",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "e602bece275c6052",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ad1303f58224542a",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2562dfa9c552eddb",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "c85a7eda3037305d",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "c2d95401db51fc3d",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "6ae2833fbc0e8c41",
+          "detail": "删除冗余导线网络属性 NET=TRI_WAVE"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "25e6a9b228b198ad",
+          "detail": "将 CC1 移至 (115, 545)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "165a81dd817bfbba",
+          "detail": "将 PROG 移至 (410, 480)，避开估算外框。"
+        },
+        {
+          "rule": "NET_LABEL_OFF_GRID",
+          "target_id": "93b7fc26d6edca3e",
+          "detail": "将 CHRG 移至 (530, 525)，避开估算外框。"
+        },
+        {
+          "rule": "NET_LABEL_OFF_GRID",
+          "target_id": "aad6b20bd6b51c07",
+          "detail": "将 STDBY 移至 (530, 515)，避开估算外框。"
+        },
+        {
+          "rule": "NET_LABEL_OFF_GRID",
+          "target_id": "7cb4ee9a74e09b23",
+          "detail": "将 TRI_WAVE 移至 (730, 460)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "d6587c98264d7ba8",
+          "detail": "将 CC2 移至 (105, 485)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "0641164ac83eeb14",
+          "detail": "将 OUT_555 移至 (740, 465)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "3ca3a35dbb0b16f3",
+          "detail": "将 TRI_WAVE 移至 (890, 430)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "4a59dd5893483ad5",
+          "detail": "将 J1.Name 移至 (130, 445)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "564b875b99fbea26",
+          "detail": "将 LED2.Designator 移至 (510, 585)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "8cd62016f76af435",
+          "detail": "将 U2.Name 移至 (770, 460)，避开估算外框。"
+        }
+      ],
+      "review": [
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 90,
+            "y": 595
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 395,
+            "y": 560
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBUS",
+          "location": {
+            "x": 400,
+            "y": 485
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 540,
+            "y": 565
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT",
+          "location": {
+            "x": 650,
+            "y": 610
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT_SW",
+          "location": {
+            "x": 630,
+            "y": 610
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 740,
+            "y": 535
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT_SW",
+          "location": {
+            "x": 750,
+            "y": 470
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "NET_LABEL_OFF_GRID",
+          "designator_or_net": "CHRG",
+          "location": {
+            "x": 532.5,
+            "y": 540
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "NET_LABEL_OFF_GRID",
+          "designator_or_net": "STDBY",
+          "location": {
+            "x": 532.5,
+            "y": 540
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "U1.Designator",
+          "location": {
+            "x": 430,
+            "y": 550
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "LED1.Name",
+          "location": {
+            "x": 450,
+            "y": 555
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "LED2.Name",
+          "location": {
+            "x": 510,
+            "y": 555
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        }
+      ],
+      "case": "case2_lint_defects_board",
+      "passed": true,
+      "fix_status": "applied",
+      "approved_rules": [
+        "COMPONENT_TEXT_OVERLAP",
+        "LABEL_PIN_OVERLAP",
+        "NET_LABEL_OFF_GRID",
+        "REDUNDANT_WIRE_NET"
+      ],
+      "before_issues": 65,
+      "before_auto": 52,
+      "before_manual": 13,
+      "before_drc": 4,
+      "after_auto": 0,
+      "after_manual": 13,
+      "after_drc": 1,
+      "after_drc_errors": 0,
+      "manual_codes": [
+        "COMPONENT_TEXT_OVERLAP",
+        "COMPONENT_TEXT_OVERLAP",
+        "COMPONENT_TEXT_OVERLAP",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "NET_LABEL_OFF_GRID",
+        "NET_LABEL_OFF_GRID"
+      ],
+      "after_drc_rules": [
+        "ATTRMATCHCODE"
+      ],
+      "netlist_equivalent": true,
+      "format_ok": true
+    },
+    {
+      "net_count_before": 18,
+      "net_count_after": 18,
+      "format_checks": [
+        {
+          "phase": "before",
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 2,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "CRLF_DETECTED": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        },
+        {
+          "phase": "after",
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 2,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "CRLF_DETECTED": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        }
+      ],
+      "actions": [
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "17f3618218afb9fd",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "4d5be01c8995df97",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "6265742f007cb708",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "57343447be9ed248",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b3f595b68d8ea8c9",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "380171214384c227",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ec55266ce1a30dcb",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "0cf0cd3004082a49",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "fd94ee6174a82105",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "f00098404d968f4e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "3c551418b9b39bc8",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b159b64ec1f6f1ba",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b9250d9142896368",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "a12d5cbca984db39",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "8c9e52fd3beb7799",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "fccc29e30c884e71",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "d571bcc730c349b0",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ada1ec78a1d07453",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b4cabf4657bab3b4",
+          "detail": "删除冗余导线网络属性 NET=VBUS"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "bc767de2045edb30",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2437fb0bafd56fcd",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b4ddd994128c2056",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b8bccf35d7bbfad3",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "e59cfae1dc342873",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "baca0ffd4c916af9",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "545331570ac025f6",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "3b3e666c3c2cf01e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "187590d88e11b61d",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "a53157176a9c49f7",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "388af635e6767f00",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "b2a864bb5c21c61d",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "20000e9b8b34b9c7",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "d1d44ae7d987ed2e",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2fefdfe63cfbb944",
+          "detail": "删除冗余导线网络属性 NET=VBAT_SW"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "cbc137ac5f4c49a5",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "e602bece275c6052",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "ad1303f58224542a",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "2562dfa9c552eddb",
+          "detail": "删除冗余导线网络属性 NET=GND"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "c85a7eda3037305d",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "c2d95401db51fc3d",
+          "detail": "删除冗余导线网络属性 NET=VBAT"
+        },
+        {
+          "rule": "REDUNDANT_WIRE_NET",
+          "target_id": "6ae2833fbc0e8c41",
+          "detail": "删除冗余导线网络属性 NET=TRI_WAVE"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "165a81dd817bfbba",
+          "detail": "将 PROG 移至 (410, 480)，避开估算外框。"
+        },
+        {
+          "rule": "NET_LABEL_OFF_GRID",
+          "target_id": "7cb4ee9a74e09b23",
+          "detail": "将 TRI_WAVE 移至 (730, 460)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "25e6a9b228b198ad",
+          "detail": "将 CC1 移至 (105, 545)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "d6587c98264d7ba8",
+          "detail": "将 CC2 移至 (105, 485)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "0641164ac83eeb14",
+          "detail": "将 OUT_555 移至 (740, 465)，避开估算外框。"
+        },
+        {
+          "rule": "LABEL_PIN_OVERLAP",
+          "target_id": "3ca3a35dbb0b16f3",
+          "detail": "将 TRI_WAVE 移至 (890, 430)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "4a59dd5893483ad5",
+          "detail": "将 J1.Name 移至 (130, 445)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "564b875b99fbea26",
+          "detail": "将 LED2.Designator 移至 (510, 585)，避开估算外框。"
+        },
+        {
+          "rule": "COMPONENT_TEXT_OVERLAP",
+          "target_id": "8cd62016f76af435",
+          "detail": "将 U2.Name 移至 (770, 460)，避开估算外框。"
+        }
+      ],
+      "review": [
+        {
+          "code": "MISSING_FOOTPRINT_OR_DEVICE",
+          "designator_or_net": "C1",
+          "location": {
+            "x": 260,
+            "y": 600
+          },
+          "suggestion": "请在原理图中重新绑定官方符号与封装（勿直接调用 update 清空属性）。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 90,
+            "y": 595
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 395,
+            "y": 560
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBUS",
+          "location": {
+            "x": 400,
+            "y": 485
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 540,
+            "y": 565
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT",
+          "location": {
+            "x": 650,
+            "y": 610
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT_SW",
+          "location": {
+            "x": 630,
+            "y": 610
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "GND",
+          "location": {
+            "x": 740,
+            "y": 535
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "INVERTED_NET_FLAG",
+          "designator_or_net": "VBAT_SW",
+          "location": {
+            "x": 750,
+            "y": 470
+          },
+          "suggestion": "直接扶正会与自身引线重叠、反转引线会碰撞周边走线或器件，需结合走线空间调整。"
+        },
+        {
+          "code": "LABEL_PIN_OVERLAP",
+          "designator_or_net": "CHRG",
+          "location": {
+            "x": 440,
+            "y": 540
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "LABEL_PIN_OVERLAP",
+          "designator_or_net": "STDBY",
+          "location": {
+            "x": 500,
+            "y": 540
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "U1.Designator",
+          "location": {
+            "x": 430,
+            "y": 550
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "LED1.Name",
+          "location": {
+            "x": 450,
+            "y": 555
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "COMPONENT_TEXT_OVERLAP",
+          "designator_or_net": "LED2.Name",
+          "location": {
+            "x": 510,
+            "y": 555
+          },
+          "suggestion": "无可确认的安全位置，请检查引线长度、锁定状态与文字排版。"
+        },
+        {
+          "code": "DRC_CHECKFLOATPIN",
+          "designator_or_net": "2, 1",
+          "location": null,
+          "suggestion": "请核实该引脚/线段是否遗漏连线，或确认后人工标记 No-Connect。"
+        }
+      ],
+      "case": "case3_boundary_fault_board",
+      "passed": true,
+      "fix_status": "applied",
+      "approved_rules": [
+        "COMPONENT_TEXT_OVERLAP",
+        "LABEL_PIN_OVERLAP",
+        "NET_LABEL_OFF_GRID",
+        "REDUNDANT_WIRE_NET"
+      ],
+      "before_issues": 65,
+      "before_auto": 50,
+      "before_manual": 15,
+      "before_drc": 7,
+      "after_auto": 0,
+      "after_manual": 15,
+      "after_drc": 4,
+      "after_drc_errors": 2,
+      "manual_codes": [
+        "COMPONENT_TEXT_OVERLAP",
+        "COMPONENT_TEXT_OVERLAP",
+        "COMPONENT_TEXT_OVERLAP",
+        "DRC_CHECKFLOATPIN",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "INVERTED_NET_FLAG",
+        "LABEL_PIN_OVERLAP",
+        "LABEL_PIN_OVERLAP",
+        "MISSING_FOOTPRINT_OR_DEVICE"
+      ],
+      "after_drc_rules": [
+        "ATTRMATCHCODE",
+        "CHECKFLOATPIN",
+        "MISSDEVICE",
+        "MISSFOOTPRINT"
+      ],
+      "netlist_equivalent": true,
+      "format_ok": true
+    }
+  ]
+}

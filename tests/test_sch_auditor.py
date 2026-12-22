@@ -39,7 +39,7 @@ DEFECTIVE_ESCH2 = "\n".join([
     '{"type":"ATTR","ticket":13,"id":"wn1"}||{"parentId":"w1","key":"NET","value":"GND","x":240,"y":340}|',
     # 离网信号线标签 (x=302.5)
     '{"type":"WIRE","ticket":14,"id":"w2"}||{"groupId":"","locked":false}|',
-    '{"type":"LINE","ticket":14,"id":"l2"}||{"lineGroup":"w2","startX":300,"startY":300,"endX":305,"endY":300}|',
+    '{"type":"LINE","ticket":14,"id":"l2"}||{"lineGroup":"w2","startX":300,"startY":300,"endX":335,"endY":300}|',
     '{"type":"ATTR","ticket":14,"id":"wn2"}||{"parentId":"w2","key":"NET","value":"SIG_A","x":302.5,"y":300}|',
 ]) + "\n"
 
@@ -64,6 +64,19 @@ class TestSchAuditor(unittest.TestCase):
             self.assertTrue(by_code["INVERTED_NET_FLAG"]["auto_fixable"])
             self.assertTrue(by_code["NET_LABEL_OFF_GRID"]["auto_fixable"])
             self.assertFalse(by_code["MISSING_FOOTPRINT_OR_DEVICE"]["auto_fixable"])
+
+    def test_short_off_grid_wire_requires_manual_review(self):
+        from sch_doctor.sch_auditor import audit_esch2_static
+        from sch_doctor.sch_fixer import fix_esch2_static
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "P1.esch2"
+            sample = DEFECTIVE_ESCH2.replace('"endX":335', '"endX":305').encode()
+            p.write_bytes(sample)
+            issue = next(i for i in audit_esch2_static(p) if i["code"] == "NET_LABEL_OFF_GRID")
+            self.assertFalse(issue["auto_fixable"])
+            fix_esch2_static(p, rules=["NET_LABEL_OFF_GRID"])
+            self.assertEqual(p.read_bytes(), sample)
 
     def test_inherited_device_footprint_and_component_duplicate_net_label(self) -> None:
         from sch_doctor.sch_auditor import audit_esch2_static

@@ -7,6 +7,5 @@
 - 部分 `GND` 符号 `rotation=180` 朝上倒置。
 
 ## 预期验收结果
-- 全部可自动修规范告警清零（`after_auto == 0`），`ONENETNAME` 警告从 `3` 降为 `0`；
-- 26 颗器件无误报缺失封装（`manual_only == 0`）；
-- 修复前后 `Protel2` 网表 19 个网络 100% 等价，`format validate` `error == 0`。
+
+实机可修项 50 → 0，DRC 4 → 1，余 ATTRMATCHCODE。保留 13 项人工复核。19 个网络的连接等价。见[完整验收表](../../docs/acceptance-checklist.md)。

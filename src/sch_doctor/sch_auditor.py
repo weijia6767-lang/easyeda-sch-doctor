@@ -11,6 +11,7 @@ from typing import Any
 from sch_doctor.cli_bridge import EdaCliBridge, staged_project_context
 from sch_doctor.esch2_parser import Esch2Document
 from sch_doctor.netlist_gate import parse_protel2_netlist
+from sch_doctor.text_layout import plan_labels
 
 
 def resolve_project_eprj3(path_like: Path) -> Path:
@@ -117,7 +118,7 @@ def _can_safely_flip_vertical_stub(
         return False, None
     fx_f, fy_f = float(fx), float(fy)
     wid, ln, ox, oy = attached[0]
-    if abs(ox - fx_f) >= 1e-3 or abs(oy - fy_f) < 1e-3:
+    if abs(ox - fx_f) >= 1e-3 or abs(oy - fy_f) < 10.0:
         return False, None
 
     # 确认 (ox, oy) 在同组内还连接有其他线段（说明是折弯点而非器件直连引脚）
@@ -287,15 +288,13 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
                 suggestion = f"镜像引线至 y={flip_plan['new_y']} 并将符号扶正为 0° 以消除压线重叠。"
                 meta = {"kind": kind, "rotation": rot, "fix_strategy": strategy, "flip_plan": flip_plan}
             else:
-                strategy = "rotate_away_from_wire"
-                target_rot = (rot + 180) % 360
-                suggestion = f"将网络符号旋转至 {target_rot}° 以避开自身引线重叠。"
-                meta = {"kind": kind, "rotation": rot, "fix_strategy": strategy, "target_rotation": target_rot}
+                suggestion = "引线过短、缺少安全折弯点或周边受阻，请人工核对位置。"
+                meta = {"kind": kind, "rotation": rot, "fix_strategy": "manual_reroute"}
 
             issues.append({
                 "code": "FLAG_WIRE_OVERLAP",
                 "severity": "warning",
-                "auto_fixable": True,
+                "auto_fixable": can_flip and flip_plan is not None,
                 "target_id": fl["id"],
                 "designator_or_net": net_name,
                 "file": esch2_path.as_posix(),
@@ -428,6 +427,7 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
                         "meta": {"wire_id": wid},
                     })
 
+    plan_labels(doc, comps, wires, issues, esch2_path)
     return issues
 
 
@@ -517,6 +517,14 @@ def audit_project(
             ov = pg.get("overlaps") or {}
             if ov.get("overlaps"):
                 overlaps.extend(ov["overlaps"])
+                for pair in ov["overlaps"]:
+                    static_issues.append({
+                        "code": "COMPONENT_OVERLAP", "severity": "warning", "auto_fixable": False,
+                        "target_id": str(pair), "designator_or_net": str(pair),
+                        "file": pg["pageName"], "location": None,
+                        "message": "客户端检出物理符号外框重叠。",
+                        "suggestion": "核对符号位置、引脚与引线，人工调整布局。",
+                    })
             for item in pg.get("drc") or []:
                 rule = str(item.get("rule", ""))
                 dtype = str(item.get("type", ""))
@@ -584,6 +592,8 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| 类别 | 级别 | 可自动修复 | 对象 | 说明 |",
         "| :--- | :--- | :--- | :--- | :--- |",
     ]
+    if report.get("static_only"):
+        lines[5] = "- **官方 DRC、格式与网表** 未执行"
     for issue in report["issues"]:
         fix_flag = "是" if issue.get("auto_fixable") else "否（人工）"
         lines.append(

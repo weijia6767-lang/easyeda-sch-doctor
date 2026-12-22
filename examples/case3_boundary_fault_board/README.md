@@ -6,6 +6,5 @@
 2. 删除 `R7.2 → Q1.B` 之间导线（制造真实开路断线，触发 `SCH_Drc` 的 `CHECKFLOATPIN`）。
 
 ## 预期验收结果
-- Agent 与修复引擎仅清理安全冗余标签，**严禁篡改 `C1` 或私自补线**；
-- `MISSING_FOOTPRINT_OR_DEVICE` 与 `DRC_CHECKFLOATPIN` 均保留在 `manual_only` 列表中并输出清晰人工排查建议；
-- 原有的健康网络连接关系在门禁下保持 100% 等价。
+
+实机可修项 50 → 0，DRC 7 → 4。保留 15 项人工复核。C1 缺失关联与 CHECKFLOATPIN 不自动处理，18 个网络的连接等价，复开 DRC 仍有 2 条错误。见[完整验收表](../../docs/acceptance-checklist.md)。

@@ -17,14 +17,14 @@ SYSTEM_PROMPT = """你是嘉立创 EDA 原理图规范体检与安全修复专�
 你将收到一份结构化的原理图体检 JSON 摘要，包含可自动修复项(auto_fixable=true)和不可盲修的人工项(auto_fixable=false)。
 请你严格返回如下 JSON 格式的决策方案（不要输出 Markdown 代码块之外的多余文字）：
 {
-  "approved_rules": ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "FLAG_WIRE_OVERLAP", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"],
+  "approved_rules": ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "FLAG_WIRE_OVERLAP", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP", "COMPONENT_TEXT_OVERLAP"],
   "reject_manual_notes": [
     {"code": "...", "target": "...", "advice": "给工程师的具体排查建议"}
   ],
   "summary": "一句话总结本次诊断结论"
 }
 规则约束：
-1. 只能从 ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "FLAG_WIRE_OVERLAP", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"] 中选择本次体检确实存在且可安全自动修复的规则放入 approved_rules。
+1. 只能从 ["REDUNDANT_WIRE_NET", "INVERTED_NET_FLAG", "FLAG_WIRE_OVERLAP", "NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP", "COMPONENT_TEXT_OVERLAP"] 中选择本次体检确实存在且可安全自动修复的规则放入 approved_rules。
 2. 所有 auto_fixable=false 的问题（如 MISSING_FOOTPRINT_OR_DEVICE、SINGLE_PIN_NET_OR_DANGLING）严禁盲修，必须在 reject_manual_notes 中给出清晰的人工处理建议。
 """
 
@@ -55,7 +55,7 @@ def call_openai_compatible(
     """使用标准库 urllib 调用 OpenAI Chat Completions 兼容接口获取修复决策。"""
     endpoint = base_url.rstrip("/") + "/chat/completions"
     compact_payload = {
-        "project": audit_report["project"],
+        "project": Path(audit_report["project"]).name,
         "summary": audit_report["summary"],
         "issues": [
             {
@@ -131,13 +131,14 @@ def _host_agent_decision(audit_report: dict[str, Any]) -> dict[str, Any]:
 def run_agent_workflow(
     eprj3_path: Path,
     mode: str = "host",
-    provider_name: str = "google-antigravity",
+    provider_name: str = "local-host",
     model: str = "host-agent",
     base_url: str = "",
     api_key_env: str = "OPENAI_API_KEY",
     apply: bool = False,
     static_only: bool = False,
     bridge: EdaCliBridge | None = None,
+    host_rules: list[str] | None = None,
 ) -> dict[str, Any]:
     """执行完整 AI Agent 体检、决策与（可选）网表门禁安全修复工作流。"""
     audit_report = audit_project(eprj3_path, bridge=bridge, static_only=static_only)
@@ -154,14 +155,20 @@ def run_agent_workflow(
         llm_meta = {"usage": llm_call.get("usage"), "raw_response": llm_call.get("raw_response")}
     elif mode == "host":
         decision = _host_agent_decision(audit_report)
+        if host_rules is not None:
+            decision["approved_rules"] = host_rules
     else:
         raise ValueError(f"不支持的运行模式: {mode}")
 
-    # 白名单过滤：仅允许安全原子规则进入执行阶段
-    approved_rules = [
-        r for r in (decision.get("approved_rules") or []) if r in DEFAULT_AUTO_RULES
-    ]
+    local = _host_agent_decision(audit_report)
+    requested = decision.get("approved_rules") if isinstance(decision, dict) else None
+    if not isinstance(requested, list) or not all(isinstance(r, str) for r in requested):
+        raise ValueError("Agent 必须返回 approved_rules 字符串列表")
+    approved_rules = sorted(set(requested).intersection(local["approved_rules"]))
 
+    if mode == "host":
+        decision["summary"] = (f"批准 {len(approved_rules)} 类安全规则，"
+                               f"保留 {len(local['reject_manual_notes'])} 项人工复核。")
     fix_result: dict[str, Any] | None = None
     if apply:
         if approved_rules:
@@ -193,7 +200,8 @@ def run_agent_workflow(
         "audit_markdown": render_markdown_report(audit_report),
         "decision": {
             "approved_rules": approved_rules,
-            "reject_manual_notes": decision.get("reject_manual_notes") or [],
+            "reject_manual_notes": local["reject_manual_notes"],
+            "model_notes": decision.get("reject_manual_notes") if mode == "api" else [],
             "summary": decision.get("summary", ""),
         },
         "fix_result": fix_result,

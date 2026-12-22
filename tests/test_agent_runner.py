@@ -28,7 +28,7 @@ class TestAgentRunner(unittest.TestCase):
 
             res = run_agent_workflow(eprj3, mode="host", apply=True, static_only=True)
             self.assertIn("REDUNDANT_WIRE_NET", res["decision"]["approved_rules"])
-            self.assertEqual(res["fix_result"]["status"], "applied")
+            self.assertEqual(res["fix_result"]["status"], "dry_run")
             self.assertEqual(res["fix_result"]["after_static_summary"]["auto_fixable_count"], 0)
             self.assertGreaterEqual(res["fix_result"]["after_static_summary"]["manual_only_count"], 1)
 
@@ -74,7 +74,7 @@ class TestAgentRunner(unittest.TestCase):
                     )
 
             self.assertEqual(res["decision"]["approved_rules"], ["REDUNDANT_WIRE_NET"])
-            self.assertEqual(res["fix_result"]["status"], "applied")
+            self.assertEqual(res["fix_result"]["status"], "dry_run")
 
 
 if __name__ == "__main__":

@@ -6,37 +6,65 @@ from collections import Counter
 from typing import Any
 
 
-def parse_protel2_netlist(text: str) -> dict[str, set[str]]:
-    """将 Protel2 文本网表解析为 `{网络名: {引脚标识集合}}`。"""
+def _parse(text: str) -> tuple[dict[str, set[str]], dict[str, list[str]]]:
+    """拒绝残缺记录，防止两个失败的导出被当作相等。"""
     nets: dict[str, set[str]] = {}
-    lines = (text or "").splitlines()
-    i = 0
-    n = len(lines)
-    while i < n:
-        line = lines[i].strip()
-        if line == "(":
-            i += 1
-            if i >= n:
-                break
-            net_name = lines[i].strip()
-            pins: set[str] = set()
-            i += 1
-            while i < n and lines[i].strip() != ")":
-                pin_line = lines[i].strip()
-                if pin_line:
-                    pin_token = pin_line.split()[0]
-                    pins.add(pin_token)
-                i += 1
-            if net_name:
-                nets.setdefault(net_name, set()).update(pins)
+    parts: dict[str, list[str]] = {}
+    seen_pins: set[str] = set()
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("空网表")
+    lines = [line.strip() for line in text.splitlines()]
+    i = 1 if lines[0] == "PROTEL NETLIST 2.0" else 0
+    while i < len(lines):
+        token = lines[i]
         i += 1
-    return nets
+        if not token:
+            continue
+        if token not in ("[", "("):
+            raise ValueError("未知网表记录")
+        end = "]" if token == "[" else ")"
+        try:
+            j = lines.index(end, i)
+        except ValueError:
+            raise ValueError("未闭合的网表记录") from None
+        body = lines[i:j]
+        i = j + 1
+        if len(body) < 2 or not body[0] or any(v in {"[", "]", "(", ")"} for v in body):
+            raise ValueError("空记录或嵌套记录")
+        if token == "[":
+            if (len(body) < 3 or body[0] != "DESIGNATOR" or not body[1]
+                    or body[1] in parts or body[-1] != "*"):
+                raise ValueError("器件记录不完整或位号重复")
+            parts[body[1]] = body
+            continue
+        name = body[0]
+        if name in nets:
+            raise ValueError("重复网络")
+        nets[name] = set()
+        for line in body[1:]:
+            pin = line.split()[0] if line else ""
+            if "-" not in pin or not all(pin.rsplit("-", 1)) or pin in seen_pins:
+                raise ValueError("无效或重复引脚")
+            seen_pins.add(pin)
+            nets[name].add(pin)
+    if not nets:
+        raise ValueError("未导出有效网络")
+    return nets, parts
+
+
+def parse_protel2_netlist(text: str) -> dict[str, set[str]]:
+    return _parse(text)[0]
 
 
 def compare_netlists(before_text: str, after_text: str) -> dict[str, Any]:
     """对比修复前后的 Protel2 网表是否电气等价（允许匿名 `$` 网络重新编号）。"""
-    before = parse_protel2_netlist(before_text)
-    after = parse_protel2_netlist(after_text)
+    try:
+        before, old_parts = _parse(before_text)
+        after, new_parts = _parse(after_text)
+    except ValueError as exc:
+        return {"equivalent": False, "errors": [str(exc)], "named_diffs": [],
+                "anon_removed": [], "anon_added": [], "net_count_before": None, "net_count_after": None}
+    errors = [] if old_parts == new_parts else ["器件清单或属性发生变化"]
 
     before_named = {k: v for k, v in before.items() if not k.startswith("$")}
     after_named = {k: v for k, v in after.items() if not k.startswith("$")}
@@ -64,9 +92,10 @@ def compare_netlists(before_text: str, after_text: str) -> dict[str, Any]:
         for _ in range(cnt):
             anon_added.append(list(sig))
 
-    equivalent = (not named_diffs) and (not anon_removed) and (not anon_added)
+    equivalent = not errors and (not named_diffs) and (not anon_removed) and (not anon_added)
     return {
         "equivalent": equivalent,
+        "errors": errors,
         "named_diffs": named_diffs,
         "anon_removed": anon_removed,
         "anon_added": anon_added,

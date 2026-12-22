@@ -23,7 +23,9 @@ class TestEndToEndCases(unittest.TestCase):
             c1 = work / "case1"
             shutil.copytree(cases_dir / "case1_555_breathing_led", c1)
             res1 = run_agent_workflow(resolve_project_eprj3(c1), mode="host", apply=True, static_only=True)
-            after1 = audit_project(resolve_project_eprj3(c1), static_only=True)
+            preview1 = res1["fix_result"]
+            self.assertEqual(preview1["status"], "dry_run")
+            after1 = {"summary": preview1["after_static_summary"], "issues": preview1["after_static_issues"]}
             self.assertGreater(res1["audit_before"]["auto_fixable_count"], 0)
             self.assertEqual(after1["summary"]["auto_fixable_count"], 0)
             self.assertFalse(any(i["code"] == "FLAG_WIRE_OVERLAP" for i in after1["issues"]))
@@ -33,7 +35,9 @@ class TestEndToEndCases(unittest.TestCase):
             c2 = work / "case2"
             shutil.copytree(cases_dir / "case2_lint_defects_board", c2)
             res2 = run_agent_workflow(resolve_project_eprj3(c2), mode="host", apply=True, static_only=True)
-            after2 = audit_project(resolve_project_eprj3(c2), static_only=True)
+            preview2 = res2["fix_result"]
+            self.assertEqual(preview2["status"], "dry_run")
+            after2 = {"summary": preview2["after_static_summary"], "issues": preview2["after_static_issues"]}
             self.assertIn("NET_LABEL_OFF_GRID", res2["decision"]["approved_rules"])
             self.assertIn("LABEL_PIN_OVERLAP", res2["decision"]["approved_rules"])
             self.assertEqual(after2["summary"]["auto_fixable_count"], 0)
@@ -43,7 +47,9 @@ class TestEndToEndCases(unittest.TestCase):
             c3 = work / "case3"
             shutil.copytree(cases_dir / "case3_boundary_fault_board", c3)
             res3 = run_agent_workflow(resolve_project_eprj3(c3), mode="host", apply=True, static_only=True)
-            after3 = audit_project(resolve_project_eprj3(c3), static_only=True)
+            preview3 = res3["fix_result"]
+            self.assertEqual(preview3["status"], "dry_run")
+            after3 = {"summary": preview3["after_static_summary"], "issues": preview3["after_static_issues"]}
             self.assertEqual(after3["summary"]["auto_fixable_count"], 0)
             self.assertFalse(any(i["code"] == "FLAG_WIRE_OVERLAP" for i in after3["issues"]))
             self.assertGreaterEqual(after3["summary"]["manual_only_count"], 1)
