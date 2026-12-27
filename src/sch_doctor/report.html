@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>图纸复核 · SCH Doctor</title>
+<style>
+:root{--ink:#152b42;--mute:#566b80;--line:#d9e2eb;--sea:#006c65;--tint:#e2f6f1;--amber:#a05909;--red:#bd392c;--blue:#245cc6;--mono:Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:6px 11px;border-radius:6px;font-weight:550}
+button:hover{background:#e9eff5}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #5298ff;outline-offset:-2px}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button svg,header svg{height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:-4px;stroke-linecap:round;stroke-linejoin:round}
+header{background:#10283e;color:#fff}
+.bar,main{max-width:1680px;margin:auto;padding:0 clamp(16px,3vw,58px)}
+.bar,.brand,.row,.controls,.tabs,.metric,.legend,nav{display:flex;align-items:center;gap:12px}
+.bar{height:62px;justify-content:space-between}
+.brand{font:bold 19px "Segoe UI",sans-serif;letter-spacing:-.4px}
+.brand svg{width:33px;height:33px;color:#69e3c6}
+.brand span{font-size:14px;font-weight:400;border-left:1px solid #486176;margin-left:8px;padding-left:20px;color:#d6e1eb;letter-spacing:1px}
+nav{gap:4px}
+nav button{color:#cbdae8;padding:8px 17px}
+nav button[aria-pressed=true],nav button:hover{background:#2a465e;color:#fff}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(20px,1.8vw,29px);letter-spacing:-.5px;line-height:1.35}
+h2{font-size:17px}
+h3{font-size:15px}
+.muted,small{color:var(--mute);font-size:13px}
+.row{justify-content:space-between}
+.intro{margin:22px 0 16px;flex-wrap:wrap}
+.intro .muted{margin-top:4px;font-size:13px}
+.verdict{background:var(--tint);color:var(--sea);display:inline-flex;align-items:center;border:1px solid #b5e4d9;gap:7px;padding:7px 13px;border-radius:30px;font-weight:650}
+.verdict svg{width:19px;height:19px}
+.panel,.metrics{background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 4px #19345004;overflow:hidden}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:16px;padding:15px 0}
+.metric{padding:0 22px;gap:16px;border-left:1px solid var(--line)}
+.metric:first-child{border:0}
+.metric strong{display:block;font:600 26px/1.16 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.metric b{font-size:13px;font-weight:500;color:var(--mute)}
+.metric span{font-weight:400;color:#8799a8;padding:0 7px;font-size:19px}
+.symbol{display:grid;place-items:center;width:39px;height:39px;flex:none;border-radius:10px;color:var(--sea);background:var(--tint)}
+.symbol svg,.verdict svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.symbol svg{width:23px;height:23px}
+.amber{color:var(--amber);background:#fff1db}
+.red{color:var(--red);background:#ffebe8}
+.blue{color:var(--blue);background:#e9f1ff}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,24vw,360px);gap:16px;align-items:stretch}
+.left{display:flex;flex-direction:column}
+.toolbar{padding:13px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.controls{gap:4px;flex-wrap:wrap}
+.controls button{padding:5px 9px;font-size:13px}
+.controls .icon{padding:6px}
+.sep{height:19px;width:1px;background:var(--line);margin:0 6px}
+#scale{font:13px var(--mono);text-align:center;min-width:47px}
+#stage{position:relative;display:flex;flex:1;min-height:clamp(310px,42vh,600px);background-color:white;overflow:hidden}
+figure{position:relative;flex:1;margin:0;min-width:0;overflow:hidden}
+figure+figure{border-left:1px solid #bdcddd}
+figure svg{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none}
+figure svg:active{cursor:grabbing}
+figcaption{position:absolute;top:12px;left:12px;display:flex;gap:8px;align-items:center;font-weight:650;background:#fffffff2;border:1px solid var(--line);border-radius:6px;font-size:13px;padding:4px 10px;pointer-events:none;box-shadow:0 1px 4px #122b4410}
+figcaption:before,.dot{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block;flex:none}
+figure+figure figcaption:before,.fixed{background:#008873}
+.manual{background:#d3831b}
+.pending{background:var(--blue)}
+.error{background:#ce412f}
+#stage.swipe figure{position:absolute;inset:0}
+#stage.swipe figure+figure{clip-path:inset(0 0 0 var(--cut,50%));border:0}
+#stage.swipe figure+figure figcaption{right:12px;left:auto}
+#stage.swipe figure+figure{background:white}
+#split{position:absolute;left:var(--cut,50%);width:32px;top:0;bottom:0;transform:translateX(-50%);cursor:ew-resize;touch-action:none}
+#split:before{content:"";position:absolute;top:0;bottom:0;left:15px;width:2px;background:#137d79}
+#split:after{content:"‹ ›";background:#066e69;color:white;font:bold 18px/30px Arial;display:block;width:30px;height:30px;border:1px solid white;border-radius:50%;position:absolute;top:48%;text-align:center}
+.legend{padding:8px 16px;border-block:1px solid var(--line);color:var(--mute);font-size:13px;gap:16px;flex-wrap:wrap;background:#f9fbfd}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .help{margin-left:auto}
+.detail{padding:16px 20px;min-height:126px}
+.detail h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;word-break:break-all}
+.detail p{margin-top:5px;overflow-wrap:anywhere}
+.badge{display:inline-block;background:var(--tint);color:var(--sea);padding:3px 8px;font-size:13px;border-radius:4px;font-weight:600}
+.badge.manual{color:var(--amber);background:#fff2df}
+.badge.error{color:var(--red);background:#ffebe8}
+.badge.pending{color:var(--blue);background:#e9f1ff}
+#info{font:13px/1.6 var(--mono);color:var(--mute);margin-top:7px}
+aside{display:flex;flex-direction:column}
+.asideHead{padding:15px 15px 12px}
+.tabs{gap:4px;margin:13px 0 10px;background:#f0f4f7;padding:4px;border-radius:8px}
+.tabs button{font-size:13px;flex:1;padding:5px 0}
+.tabs button[aria-pressed=true]{color:var(--sea);background:white;box-shadow:0 1px 4px #152d451a}
+input,select{background:#fff;border:1px solid #d2dee8;border-radius:6px;min-width:0;width:100%;padding:7px 10px;font-size:13px}
+#list{position:relative;overflow:auto;height:0;flex-grow:1;border-top:1px solid var(--line);scrollbar-width:thin}
+.item{display:flex;width:100%;gap:11px;align-items:center;padding:11px 15px;text-align:left;border-bottom:1px solid #ebeff3;border-radius:0;font-weight:500;overflow-wrap:anywhere}
+.item[aria-current=true]{background:#eaf7f5;box-shadow:inset 3px 0 #008873}
+.item small{display:block;font-weight:400;margin-top:2px}
+.item .coord{margin-left:auto;font:12px var(--mono);white-space:nowrap;color:var(--mute)}
+.item:hover{background:#f0f6fb}
+.controls .box{border:1px solid var(--line)}
+.notes{padding:14px 2px 24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#proof{padding:22px 26px}
+#proof h2{margin:5px 0 12px}
+#proof p{margin:8px 0 14px;color:var(--mute);overflow-wrap:anywhere}
+#proof summary{font-weight:600;padding:14px 0;cursor:pointer}
+details{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:16px;table-layout:fixed}
+td,th{padding:8px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid #e3ebf1}
+th{color:#446179;background:#f1f5f9}
+#proof td:first-child{font-family:var(--mono)}
+[hidden]{display:none!important}
+@media(max-width:1050px){
+ .workspace{grid-template-columns:minmax(0,1fr) 275px}
+ .metric{padding:0 14px;gap:10px}
+ .symbol{display:none}
+ .legend .help{display:none}
+ #stage{min-height:355px}
+}
+@media(max-width:800px){
+ .workspace,.grid{grid-template-columns:minmax(0,1fr)}
+ #list{height:275px}
+ .metrics{grid-template-columns:1fr 1fr;row-gap:16px}
+ .metric:nth-child(3){border-left:0}
+ .brand span{display:none}
+ main,.bar{padding-inline:12px}
+ .intro{margin:14px 0}
+ nav button{padding:7px}
+ .metric strong{font-size:22px}
+ .tabs button{font-size:14px}
+ .workspace aside{order:2}
+ #proof{padding:12px}
+}
+@media(max-width:550px){
+ .brand{font-size:15px;gap:5px}
+ .brand svg{width:24px}
+ .bar{height:52px}
+ nav{gap:0}
+ .toolbar h2,.legend{display:none}
+ #stage:not(.swipe){flex-direction:column;min-height:535px}
+ #stage:not(.swipe) figure+figure{border-top:1px solid var(--line);border-left:0}
+ .toolbar{padding:9px 7px}
+ .toolbar .controls{gap:2px;justify-content:space-between;width:100%}
+ .toolbar button,.toolbar .controls .icon{font-size:12px;padding:6px 4px}
+ .toolbar .sep{display:none}
+ #scale{font-size:11px;min-width:32px}
+ .brand{white-space:nowrap;letter-spacing:-.6px}
+ .bar,main{padding-inline:9px}
+ nav button{font-size:13px;padding:8px 5px}
+ .detail .row{flex-wrap:wrap}
+ #proof th,#proof td{padding:7px 5px;font-size:12px}
+ .metric{padding-inline:11px}
+ .brand{font-size:14px}
+ .bar{gap:3px}
+ .tabs button{font-size:13px}
+ .controls button{flex-shrink:0}
+ .controls #scale{min-width:29px}
+ .intro .muted{font-size:12px}
+ .detail{padding:12px}
+ .intro .muted{overflow-wrap:anywhere}
+ h1{overflow-wrap:anywhere}
+ .intro>div{min-width:0}
+}
+.sep{flex:none}
+.item[aria-current=true]{background:#d9f3ef}
+.item[aria-current=true] .dot{box-shadow:0 0 0 3px white}
+#info{overflow-wrap:anywhere}
+.detail .controls{flex-shrink:0}
+@media(max-width:800px){#list{flex:none}.metric{min-width:0}.intro .muted{word-break:break-all}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 17h6l4-11 7 20 4-11h7M6 9v-5h16l5 5m0 13v6H6v-4"/><circle cx="27" cy="9" r="2"/></svg>SCH Doctor<span>原理图修复报告</span></div>
+<nav><button id="compareTab" aria-pressed="true">图纸对比</button><button id="proofTab" aria-pressed="false">电气复验 ↗</button></nav>
+</div></header>
+<main>
+<section class="row intro"><div><h1 id="title"></h1><p class="muted" id="subtitle"></p></div>
+<div class="verdict"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 5 5 9 9 10 4-1 9-5 9-10V6zM8 12l3 3 5-6"/></svg>Protel2 网表等价</div></section>
+<div id="metrics" class="metrics"></div>
+<section id="compare" class="workspace">
+<article class="panel left">
+<div class="row toolbar"><h2>原理图对照</h2>
+<div class="controls">
+<button id="dual" aria-pressed="true">并排</button><button id="swipe" aria-pressed="false">滑动对比</button>
+<i class="sep"></i>
+<button class="icon" id="minus" title="缩小" aria-label="缩小"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+<output id="scale"></output>
+<button class="icon" id="plus" title="放大" aria-label="放大"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+<button id="fit">全图</button><button id="locate">定位</button>
+<button class="box" id="marker" aria-pressed="true">标记</button>
+</div></div>
+<div id="stage">
+<figure><svg role="img" aria-label="原始图纸" id="left" xmlns="http://www.w3.org/2000/svg"></svg><figcaption>修复前</figcaption></figure>
+<figure><svg role="img" aria-label="复验图纸" id="right" xmlns="http://www.w3.org/2000/svg"></svg><figcaption>修复后</figcaption></figure>
+<div id="split" role="slider" aria-label="对比位置" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div>
+</div>
+<div class="legend"><span><i class="dot"></i>原位置</span><span><i class="dot fixed"></i>已处理</span><span><i class="dot manual"></i>待复核</span><span id="errorKey" hidden><i class="dot error"></i>电气风险</span><span class="help">滚轮同步缩放 · 拖动平移</span></div>
+<div class="detail" aria-live="polite"><div class="row"><h2 id="selected"></h2><div class="controls"><button class="box" id="prev" aria-label="上一条">←</button><button class="box" id="next" aria-label="下一条">→</button></div></div>
+<p id="action"></p><p class="muted" id="why"></p><div id="info"></div></div>
+</article>
+<aside class="panel">
+<div class="asideHead"><div class="row"><h2>处理记录</h2><small id="position"></small></div>
+<div class="tabs" id="tabs"></div><input type="search" id="search" aria-label="搜索网络、位号或规则" placeholder="搜索网络、位号或规则"></div>
+<div id="list"></div></aside>
+</section>
+<section id="proof" class="panel" hidden></section>
+<div class="notes muted"><span id="source"></span><span>嘉立创 EDA 专业版 · 客户端 SVG 与 Protel2 导出</span></div>
+</main>
+<script id="data" type="application/json">__REPORT_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById('data').textContent);
+const el=id=>document.getElementById(id);
+function node(tag,content,cls){
+  const n=document.createElement(tag);
+  if(content!=null)n.textContent=content;
+  if(cls)n.className=cls;
+  return n;
+}
+function press(id,on){el(id).setAttribute("aria-pressed",String(on))}
+const titles={REDUNDANT_WIRE_NET:"冗余网络标签",INVERTED_NET_FLAG:"电源符号倒置",
+ FLAG_WIRE_OVERLAP:"符号压线",NET_LABEL_OFF_GRID:"网络标签离网",COMPONENT_TEXT_OVERLAP:"器件文字重叠",
+ LABEL_PIN_OVERLAP:"标签遮挡",MISSING_FOOTPRINT_OR_DEVICE:"缺少封装或器件",DRC_CHECKFLOATPIN:"悬空引脚",
+ SINGLE_PIN_NET_OR_DANGLING:"单脚网络",COMPONENT_OVERLAP:"器件外框重叠"};
+const kindText={fixed:"已修复",manual:"人工复核",pending:"待处理",error:"电气风险"};
+const issues=data.items;
+const done=issues.filter(i=>i.kind==="fixed");
+const review=issues.filter(i=>i.kind!=="fixed");
+el("errorKey").hidden=!issues.some(i=>i.kind==="error");
+const counters=[
+ ["可自动修复项",data.before.auto_fixable_count,data.after.auto_fixable_count,"","M4 12l5 5L20 6"],
+ ["人工复核",data.before.manual_only_count,data.after.manual_only_count,"amber","M12 3 2 20h20ZM12 9v4m0 3v1"],
+ ["DRC 总数",data.before.drc_total,data.after.drc_total,"blue","M3 3v18h18M7 16v-5m5 5V5m5 11V8"],
+ ["网络数量",data.gate.net_count_before,data.gate.net_count_after,"","M6 7v5h12v5M12 12v5M3 3h6v4H3zM9 17h6v4H9zM15 17h6v4h-6z"]
+];
+const $svg=(tag,attrs)=>{
+  const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [key,value] of Object.entries(attrs))n.setAttribute(key,value);
+  return n;
+};
+const caseNames={case1_555_breathing_led:"555 呼吸灯",case2_lint_defects_board:"555 多缺陷板",case3_boundary_fault_board:"555 故障边界板"};
+el("title").textContent=caseNames[data.name]||data.project;
+document.title=el("title").textContent+" · SCH Doctor 修复报告";
+el("subtitle").textContent=data.project+".eprj3   ·   "+data.mode+"   ·   "+done.length+" 处修改";
+el("source").textContent="图页 "+data.page+"   /   "+data.name;
+for(const [name,oldValue,newValue,style,path] of counters){
+  const m=node("div",null,"metric"),icon=node("div",null,"symbol "+style);
+  const svg=$svg("svg",{viewBox:"0 0 24 24"});
+  svg.append($svg("path",{d:path}));icon.append(svg);
+  const label=node("div"),v=node("strong",oldValue);
+  v.append(node("span","→"),String(newValue));
+  label.append(node("b",name),v);
+  if(name==="DRC 总数" && data.after.drc_errors)label.append(node("small","剩余 "+data.after.drc_errors+" 条错误","badge error"));
+  m.append(icon,label);el("metrics").append(m);
+}
+
+// Every drawing has its own export bounds in one common schematic coordinate system.
+const stage=el("stage"),views=[el("left"),el("right")],split=el("split");
+const bounds=data.pictures.map(p=>p.box);
+const x0=Math.min(...bounds.map(b=>b[0])),y0=Math.min(...bounds.map(b=>b[1]));
+const width=Math.max(...bounds.map(b=>b[0]+b[2]))-x0,height=Math.max(...bounds.map(b=>b[1]+b[3]))-y0;
+const markers=[];
+let cx=x0+width/2,cy=y0+height/2,zoom=1,showMarker=true,selected=null;
+for(const [side,svg] of views.entries()){
+  const p=data.pictures[side],[x,y,w,h]=p.box;
+  svg.append($svg("image",{x,y,width:w,height:h,href:"data:image/svg+xml;base64,"+p.image,preserveAspectRatio:"none"}));
+  const ring=$svg("g",{"pointer-events":"none"});
+  ring.append($svg("circle",{r:19,fill:"currentColor","fill-opacity":.09,stroke:"white","stroke-width":5}),
+              $svg("circle",{r:19,fill:"none",stroke:"currentColor","stroke-width":2.4}),
+              $svg("path",{d:"M0 -27v8M0 19v8M-27 0h8M19 0h8",stroke:"currentColor","stroke-width":2.4}));
+  const ends=$svg("g",{"pointer-events":"none"});
+  svg.append(ring,ends);markers.push(ring);
+}
+function viewScale(svg){return Math.min(svg.clientWidth/width,svg.clientHeight/height)*zoom}
+function redraw(){
+  if(!views[0].clientWidth || !views[0].clientHeight)return;
+  cx=Math.max(x0,Math.min(x0+width,cx));cy=Math.max(y0,Math.min(y0+height,cy));
+  views.forEach((svg,side)=>{
+    const s=viewScale(svg), w=svg.clientWidth/s,h=svg.clientHeight/s;
+    svg.setAttribute("viewBox",[cx-w/2,cy-h/2,w,h].join(" "));
+    const ring=markers[side],pt=side?(selected?.new|| (selected?.removed?selected.old:null)):selected?.old;
+    ring.setAttribute("visibility",pt&&showMarker?"visible":"hidden");
+    const ends=svg.lastElementChild;
+    ends.replaceChildren();
+    if(!pt || !showMarker)return;
+    const pins=selected.ends?.[side]||[];
+    if(pins.length){
+      ring.setAttribute("visibility","hidden");
+      for(const [x,y] of pins){
+        ends.append($svg("circle",{cx:x,cy:y,r:13/s,stroke:"#bf331f","stroke-width":2.5/s,fill:"#d62f181a"}));
+      }
+    }
+    ring.setAttribute("transform","translate("+pt.join(" ")+") scale("+(1/s)+")");
+    ring.setAttribute("color",selected.kind==="fixed"?(side?"#008873":"#245cc6"):
+                       selected.kind==="error"?"#c73d30":"#d3831b");
+    ring.setAttribute("stroke-dasharray",side&&selected.removed?"4 3":"none");
+  });
+  el("scale").value=Math.round(zoom*100)+"%";
+  el("minus").disabled=zoom<=1;el("plus").disabled=zoom>=40;
+}
+function fit(){cx=x0+width/2;cy=y0+height/2;zoom=1;redraw()}
+function locate(){
+  const a=selected?.old||selected?.new, b=selected?.new||a;
+  if(!a)return fit();
+  cx=(a[0]+b[0])/2;cy=(a[1]+b[1])/2;
+  const svg=views[0];
+  const base=viewScale(svg)/zoom;
+  zoom=Math.max(1,Math.min(18,svg.clientWidth/(Math.abs(a[0]-b[0])+175)/base,
+                                             svg.clientHeight/(Math.abs(a[1]-b[1])+145)/base));
+  redraw();
+}
+function magnify(factor,svg=views[0],x=0,y=0){
+  const prior=viewScale(svg);
+  zoom=Math.max(1,Math.min(40,zoom*factor));
+  const delta=1/prior-1/viewScale(svg);
+  cx+=x*delta;cy+=y*delta;redraw();
+}
+for(const svg of views){
+  let pan=null;
+  svg.onwheel=e=>{
+    e.preventDefault();
+    const r=svg.getBoundingClientRect();
+    magnify(e.deltaY<0?1.22:1/1.22,svg,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+  };
+  svg.onpointerdown=e=>{
+    svg.setPointerCapture(e.pointerId);
+    pan={x:e.clientX,y:e.clientY,cx,cy};
+  };
+  svg.onpointermove=e=>{
+    if(!pan)return;
+    cx=pan.cx-(e.clientX-pan.x)/viewScale(svg);cy=pan.cy-(e.clientY-pan.y)/viewScale(svg);
+    redraw();
+  };
+  svg.onlostpointercapture=()=>pan=null;
+  svg.ondblclick=locate;
+}
+function cut(v){
+  const n=Math.min(100,Math.max(0,v));
+  stage.style.setProperty("--cut",n+"%");split.setAttribute("aria-valuenow",Math.round(n));
+}
+split.onpointerdown=e=>split.setPointerCapture(e.pointerId);
+split.onpointermove=e=>{
+  if(split.hasPointerCapture(e.pointerId))cut(100*(e.clientX-stage.getBoundingClientRect().left)/stage.clientWidth);
+};
+split.onkeydown=e=>{
+  if(["ArrowRight","ArrowLeft"].includes(e.key)){
+    e.preventDefault();cut(Number(split.getAttribute("aria-valuenow"))+(e.key==="ArrowRight"?5:-5));
+  }
+};
+function layout(swipe){
+  stage.classList.toggle("swipe",swipe);split.hidden=!swipe;
+  press("dual",!swipe);press("swipe",swipe);cut(50);redraw();
+}
+el("dual").onclick=()=>layout(false);el("swipe").onclick=()=>layout(true);
+el("minus").onclick=()=>magnify(.8);el("plus").onclick=()=>magnify(1.25);
+el("fit").onclick=fit;el("locate").onclick=locate;
+el("marker").onclick=()=>{showMarker=!showMarker;press("marker",showMarker);redraw()};
+new ResizeObserver(redraw).observe(stage);
+
+const fmt=p=>p?"("+p[0]+", "+(-p[1])+")":"缺少坐标";
+const label=i=>titles[i.code]||i.code;
+const list=el("list"),search=el("search");
+let records=[],scope="all";
+function choose(i,scroll){
+  selected=i;
+  const index=records.indexOf(i);
+  el("position").textContent=(index+1)+" / "+records.length;
+  for(const b of list.children)b.setAttribute("aria-current","false");
+  el("prev").disabled=index<=0;el("next").disabled=index<0||index>=records.length-1;
+  el("locate").disabled=!(i?.old||i?.new);
+  if(!i){
+    el("selected").textContent="没有匹配的记录";
+    el("action").textContent="";el("why").textContent="";el("info").textContent="";fit();return;
+  }
+  const active=list.children[index];
+  active.setAttribute("aria-current","true");
+  if(scroll){
+    if(active.offsetTop<list.scrollTop || active.offsetTop+active.clientHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=Math.max(0,active.offsetTop-list.clientHeight/3);
+  }
+  el("selected").replaceChildren(node("span",kindText[i.kind],"badge "+i.kind),i.name+" · "+label(i));
+  el("action").textContent=i.detail;
+  el("why").textContent=i.message;
+  const loc=i.ends?.[1]?.length?i.ends[1].map(fmt).join("  /  "):i.removed?fmt(i.old)+" → 已删除 · 右图虚线圈标出原位":
+    (i.new||i.old)?(fmt(i.old)+(fmt(i.old)!==fmt(i.new)?" → "+fmt(i.new):"")):"客户端未提供可定位坐标";
+  el("info").textContent=loc+"   ·   "+i.target;
+  if(stage.classList.contains("swipe"))cut(50);
+  locate();
+}
+function render(prefer){
+  list.replaceChildren();
+  const q=search.value.trim().toLowerCase();
+  records=issues.filter(i=>(scope==="all"||(scope==="fixed")===(i.kind==="fixed"))
+    &&[i.name,i.code,label(i),i.target,i.detail,i.message].join(" ").toLowerCase().includes(q));
+  for(const i of records){
+    const button=node("button",null,"item"),name=node("span",i.name);
+    name.append(node("small",label(i)));
+    button.append(node("i",null,"dot "+i.kind),name,node("span",i.ends?.[1]?.length?"引脚组":fmt(i.old||i.new),"coord"));
+    button.onclick=()=>choose(i,false);
+    list.append(button);
+  }
+  if(!records.length)list.append(node("p","没有符合条件的记录","detail muted"));
+  choose(records.includes(prefer)?prefer:(records.find(i=>i.kind==='error')||records[0]),true);
+}
+for(const [id,title,count] of [["all","全部",issues.length],["fixed","已修复",done.length],["review","人工复核",review.length]]){
+  const btn=node("button",title+" "+count);
+  btn.setAttribute("aria-pressed",id===scope);
+  btn.onclick=()=>{
+    scope=id;search.value="";
+    for(const b of el("tabs").children)b.setAttribute("aria-pressed",b===btn);
+    render();
+  };
+  el("tabs").append(btn);
+}
+search.oninput=()=>render();
+el("prev").onclick=()=>choose(records[records.indexOf(selected)-1],true);
+el("next").onclick=()=>choose(records[records.indexOf(selected)+1],true);
+
+function table(cols,rows){
+  const t=node("table"),head=node("tr");
+  for(const col of cols)head.append(node("th",col));
+  t.append(head);
+  for(const row of rows){
+    const tr=node("tr");
+    for(const value of row)tr.append(node("td",value));
+    t.append(tr);
+  }
+  return t;
+}
+function section(name,open=false){
+  const d=node("details");d.open=open;d.append(node("summary",name));el("proof").append(d);return d;
+}
+function proof(){
+  const p=el("proof"),gate=data.gate;
+  p.append(node("h2","客户端复验记录"),
+    node("p","工具在独立副本中修改图页，校验候选后重新打开工程，再导出图纸与网络。网表等价覆盖器件记录和引脚连接，原有故障仍需逐项复核。"));
+  const grid=node("div",null,"grid");p.append(grid);
+  const part=node("div"),net=node("div");
+  grid.append(part,net);
+  const measures=[...data.formats,...data.format_gate];
+  part.append(node("h3","源码格式 · format validate"),table(["阶段","错误","警告","信息"],
+     measures.map((s,i)=>[["原图","复开","修改前","候选"][i],s.error,s.warning,s.info])),
+     node("p","复开提示  "+Object.entries(data.formats[1].byCode||{}).map(([k,v])=>k+" × "+v).join("  /  ")));
+  net.append(node("h3","Protel2 · 逐网比对"),table(["检查对象","结果"],[
+    ["器件及属性",gate.errors.length?"存在差异":"记录一致"],
+    ["命名网引脚集合",gate.named_diffs.length+" 项差异"],
+    ["匿名网引脚组合","移除 "+gate.anon_removed.length+" 组，新增 "+gate.anon_added.length+" 组"],
+    ["DRC 错误与致命错误",data.before.drc_errors+" → "+data.after.drc_errors]
+  ]));
+  if(data.after.drc_errors){
+    p.append(node("p","原板保留 "+data.after.drc_errors+" 条 DRC 错误。请在人工复核中核对故障，完成电路修正后再运行 DRC。","badge error"));
+  }
+  const drc=section("官方 DRC 明细 · "+data.before.drc_total+" → "+data.after.drc_total,true);
+  const pair=node("div",null,"grid");
+  data.drc.forEach((rows,i)=>{
+    const d=node("div");
+    d.append(node("h3",i?"复开后":"修复前"),table(["规则","级别","对象"],rows.map(r=>[r.rule,r.type,r.primitives])));
+    pair.append(d);
+  });
+  drc.append(pair);
+  const nets=section("逐网核对引脚 · "+gate.net_count_before+" 个网络");
+  const [a,b]=data.nets;
+  const rows=Object.entries(a).map(([key,pins])=>{
+    const other=key.startsWith("$")?Object.keys(b).find(k=>k.startsWith("$")&&JSON.stringify(b[k])===JSON.stringify(pins)):key;
+    return [other===key?key:key+" → "+other,pins.join("  "),b[other].join("  ")];
+  });
+  nets.append(table(["网络名","修复前","复开后"],rows));
+  const plan=section("执行规则与实测数量");
+  plan.append(node("p",data.mode+" · "+data.approved.join(" / ")),
+              table(["规则","执行次数"],data.approved.map(c=>[titles[c]||c,done.filter(i=>i.code===c).length])));
+  if(data.requested){
+    const rejected=data.requested.filter(code=>!data.approved.includes(code));
+    if(rejected.length)plan.append(node("p","未执行的申请项  "+rejected.join(" / ")));
+  }
+  plan.append(node("p","独立副本通过格式与网表检查后写入图页，人工项保留在处理记录中。"));
+  const detail=section("导出离线记录和原始图纸");
+  detail.append(node("p","离线记录包含图元坐标、网络名与引脚。分享前请确认允许公开。"));
+  const ev={...data};
+  delete ev.pictures;
+  for(const [file,uri] of [
+    ["report.json","data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(ev,null,2))],
+    ["before.svg","data:image/svg+xml;base64,"+data.pictures[0].image],
+    ["after.svg","data:image/svg+xml;base64,"+data.pictures[1].image]
+  ]){
+    const link=node("a",file);
+    link.href=uri;link.download=file;link.style.marginRight="18px";
+    detail.append(link);
+  }
+}
+function page(proofVisible){
+  el("compare").hidden=proofVisible;el("proof").hidden=!proofVisible;
+  press("compareTab",!proofVisible);press("proofTab",proofVisible);
+  if(!proofVisible)redraw();
+}
+el("proofTab").onclick=()=>page(true);el("compareTab").onclick=()=>page(false);
+proof();
+// Start at a preserved electrical fault or a group of nearby label changes.
+const removals=done.filter(i=>i.removed && i.old);
+function priority(i){
+  const neighbors=done.filter(j=>j.old && Math.hypot(i.old[0]-j.old[0],i.old[1]-j.old[1])<42);
+  return neighbors.length;
+}
+const initialLabel=removals.slice(0,200).map(i=>({item:i,weight:priority(i)}))
+                           .sort((a,b)=>b.weight-a.weight)[0]?.item;
+const gridFixes=done.filter(i=>i.code==="NET_LABEL_OFF_GRID");
+render(issues.find(i=>i.ends?.[1]?.length) || issues.find(i=>i.kind==="error")
+       || (gridFixes.length>1 && gridFixes[0]) || initialLabel || done[0]);
+</script></body></html>

@@ -431,7 +431,7 @@ def audit_esch2_static(esch2_path: Path) -> list[dict[str, Any]]:
     return issues
 
 
-def _cli_collect_sch_diagnostics(bridge: EdaCliBridge, eprj3_path: Path) -> dict[str, Any]:
+def _cli_collect_sch_diagnostics(bridge: EdaCliBridge, eprj3_path: Path, *, export_svg: bool = False) -> dict[str, Any]:
     """通过嘉立创 EDA CLI 打开工程并采集 DRC、网表与重叠检查结果。"""
     with staged_project_context(eprj3_path, bridge=bridge) as target_eprj3:
         sid = bridge.open_project(target_eprj3, headless=False)
@@ -457,8 +457,16 @@ def _cli_collect_sch_diagnostics(bridge: EdaCliBridge, eprj3_path: Path) -> dict
               pageResults.push({ pageName: p.name, pageUuid: p.uuid, drc, overlaps });
             }
             const netlistProtel = await eda.sch_Netlist.getNetlist('Protel2');
-            return { pages: pageResults, netlistProtel };
+            const result = { pages: pageResults, netlistProtel };
             """
+            if export_svg:
+                js += """
+                if (pages.length !== 1) throw new Error('需要单页原理图');
+                const file = await eda.sch_ManufactureData.getSvgFile(pages[0].name);
+                if (!file) throw new Error('SVG 导出失败');
+                result.svg = await file.text();
+                """
+            js += "return result;"
             res = bridge.invoke_js(sid, js, timeout_ms=90000)
             return res["value"]
         finally:
@@ -469,6 +477,7 @@ def audit_project(
     eprj3_path: Path,
     bridge: EdaCliBridge | None = None,
     static_only: bool = False,
+    *, export_svg: bool = False,
 ) -> dict[str, Any]:
     """对完整 `.eprj3` 工程执行静态与（可选）动态 CLI 体检，输出统一报告。"""
     eprj3 = resolve_project_eprj3(eprj3_path)
@@ -495,7 +504,8 @@ def audit_project(
                 "summary": fval.get("summary"),
             })
 
-        diag = _cli_collect_sch_diagnostics(cli, eprj3)
+        diag = (_cli_collect_sch_diagnostics(cli, eprj3, export_svg=True) if export_svg
+                else _cli_collect_sch_diagnostics(cli, eprj3))
         netlist_protel = diag.get("netlistProtel", "") or ""
         parsed_nets = parse_protel2_netlist(netlist_protel)
         for net_name, pins in sorted(parsed_nets.items()):
@@ -573,6 +583,7 @@ def audit_project(
         "single_pin_nets": single_pin_nets,
         "overlaps": overlaps,
         "netlist_protel": netlist_protel,
+        **({"svg": diag["svg"]} if export_svg and not static_only else {}),
     }
 
 

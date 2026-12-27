@@ -8,6 +8,29 @@ AI 画好 555 呼吸灯电路后，GND 旁可能多出一行蓝字，型号可�
 
 [验收表](docs/acceptance-checklist.md) · [实机记录](docs/host-verification.json) · [模型验证](docs/multi-model-verification.md) · [安全设计](docs/design.md) · [演示脚本](docs/implementation-plan.md)
 
+## 离线查看修复前后图纸
+
+下载单个 HTML 文件，用浏览器打开即可。图纸、处理记录、官方格式检查、DRC 结果和逐网引脚表均已内嵌。GitHub 文件页可通过 **Download raw file** 下载。
+
+| 客户端实测样例 | 可自动修复项 | 建议查看 |
+| --- | --- | --- |
+| [555 呼吸灯](docs/reports/555.html) | 50 → 0 | 搜索 GND 查看原位置虚线圈，再搜索 U2.Name 查看文字移动 |
+| [多缺陷板](docs/reports/labels.html) | 52 → 0 | 搜索 CC1 查看端点避让，切换滑动对比 |
+| [故障边界板](docs/reports/boundary.html) | 50 → 0 | 打开即定位 R7.2 和 Q1.1 的断线，点击 C1 核对器件关联，再查看电气复验中的 2 条错误 |
+
+选择右侧记录即可定位。滚轮同步缩放，拖动平移，双击图纸重新定位。绿色虚线标出已删除标签的原位置。文字标记对应锚点，判断遮挡时可关闭标记并放大。图中坐标采用 EDA 图页坐标。不同电脑的字体渲染可能略有差异。
+
+启动嘉立创 EDA 专业版后，在仓库根目录执行下列命令。自有工程请替换输入路径，输出须指向工程外尚不存在的新目录。
+
+```bash
+python -B -S -X utf8 cli.py repair examples/case1_555_breathing_led --out work/first-report
+python -B -S -X utf8 cli.py verify-cases --html --out-json work/visual.json
+```
+
+单例生成 `work/first-report/report.html`、`report.json`、`before.svg`、`after.svg` 和 `repaired/` 下的工作副本。三例验收从汇总 JSON 的 `cases[].report` 获取各报告路径。两条命令默认运行本地策略，均支持多次传入 `--approve-rule`。仓库展示件使用[宿主指定的四类规则](docs/multi-model-verification.md)。
+
+客户端在修复前和写入副本后分别导出 SVG。仅当候选通过门禁，且复开后原图与结果的格式及 Protel2 检查也通过时，才生成验收 HTML。导出或复验失败时查看退出码和失败提示，原件可用于重试。离线预览用 `verify-cases --static-only`。分享自有工程报告前请核对图纸、器件和网络信息。
+
 ## 从克隆到第一次体检
 
 ```bash

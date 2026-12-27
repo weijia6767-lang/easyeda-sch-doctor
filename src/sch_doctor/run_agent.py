@@ -139,9 +139,16 @@ def run_agent_workflow(
     static_only: bool = False,
     bridge: EdaCliBridge | None = None,
     host_rules: list[str] | None = None,
+    capture_before: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """执行完整 AI Agent 体检、决策与（可选）网表门禁安全修复工作流。"""
-    audit_report = audit_project(eprj3_path, bridge=bridge, static_only=static_only)
+    if capture_before is not None:
+        if static_only:
+            raise ValueError("真实图纸对比需要连接 EDA")
+        audit_report = audit_project(eprj3_path, bridge=bridge, export_svg=True)
+        capture_before.update(audit_report)
+    else:
+        audit_report = audit_project(eprj3_path, bridge=bridge, static_only=static_only)
 
     llm_meta: dict[str, Any] = {}
     if mode == "api":
