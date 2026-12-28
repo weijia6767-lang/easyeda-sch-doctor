@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -78,6 +79,15 @@ class VisualReportTests(unittest.TestCase):
         self.assertEqual(self.run_example(dict(self.audit(True), netlist_protel=NET.replace("R2-2", "R2-3"))), 2)
         self.assertFalse((self.out / "report.html").exists())
 
+    def test_routed_flag_report_uses_net_name_and_both_real_positions(self):
+        from sch_doctor.visual_report import _items
+        issue = dict(self.audit()["issues"][0], code="INVERTED_NET_FLAG", designator_or_net="AUX")
+        route = dict(rule="ROUTE_FLAG", target_id="n", detail="AUX", path=[[60, 35], [60, 25], [90, 25]])
+        item, = _items({"issues": [issue]}, self.audit(True),
+                       {"file_results": [{"applied_actions": [route]}]}, ({}, {}), {"n": [90, -25]})
+        self.assertEqual((item["name"], item["old"], item["new"]), ("AUX", [60, -20], [90, -25]))
+        self.assertEqual(item["path"], route["path"])
+
     def test_missing_reopen_format_check_blocks_publish(self):
         self.assertEqual(self.run_example(dict(self.audit(True), format_validate=[])), 2)
         self.assertFalse((self.out / "report.html").exists())
@@ -97,6 +107,33 @@ class VisualReportTests(unittest.TestCase):
         picture, anchors = drawing(text)
         self.assertEqual(picture["box"], [-8, -100, 200, 120])
         self.assertEqual(anchors, {"n": [60, -20], "r-pin": [30, -25]})
+
+    def test_route_reports_match_reopened_svg_pins_and_every_segment(self):
+        for name, total, manual, errors in (("555", 57, 6, 0), ("labels", 59, 6, 0), ("boundary", 57, 8, 2)):
+            with self.subTest(name=name):
+                text = (ROOT / "docs/reports" / f"{name}-routed.html").read_text(encoding="utf8")
+                raw = text.split('type="application/json">', 1)[1].split("</script>", 1)[0]
+                data = json.loads(raw)
+                self.assertEqual(data["after"]["drc_errors"], errors)
+                self.assertEqual(data["after"]["overlaps"], 0)
+                self.assertEqual(data["after"]["manual_only_count"], manual)
+                self.assertTrue(data["gate"]["equivalent"])
+                changes = [i for i in data["items"] if i["kind"] == "fixed"]
+                self.assertEqual(len(changes), total)
+                routes = [i for i in changes if i["code"] == "ROUTE_FLAG"]
+                self.assertEqual(len(routes), 7)
+                svgs = [base64.b64decode(p["image"]).decode() for p in data["pictures"]]
+                anchors = [drawing(svg)[1] for svg in svgs]
+                wires = {tuple(map(float, el.get("points").split())) for el in ET.fromstring(svgs[1]).iter()
+                         if el.get("c_partid") == "wire"}
+                for item in routes:
+                    for side, coords in zip(anchors, ("old", "new")):
+                        pins = [p for key, p in side.items() if key.startswith(item["target"] + "-")]
+                        self.assertEqual(pins, [item[coords]])
+                    path = item["path"]
+                    self.assertEqual(item["new"], [path[-1][0], -path[-1][1]])
+                    for (x, y), (u, v) in zip(path, path[1:]):
+                        self.assertTrue((x, -y, u, -v) in wires or (u, -v, x, -y) in wires)
 
     def test_packaged_samples_keep_matched_drawing_targets(self):
         samples = ROOT / "docs" / "reports"

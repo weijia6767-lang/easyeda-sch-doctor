@@ -140,6 +140,7 @@ def run_agent_workflow(
     bridge: EdaCliBridge | None = None,
     host_rules: list[str] | None = None,
     capture_before: dict[str, Any] | None = None,
+    route_flags: bool = False,
 ) -> dict[str, Any]:
     """执行完整 AI Agent 体检、决策与（可选）网表门禁安全修复工作流。"""
     if capture_before is not None:
@@ -173,9 +174,13 @@ def run_agent_workflow(
         raise ValueError("Agent 必须返回 approved_rules 字符串列表")
     approved_rules = sorted(set(requested).intersection(local["approved_rules"]))
 
+    if route_flags and mode == "host" and any(
+        i["code"] == "INVERTED_NET_FLAG" and not i["auto_fixable"] for i in audit_report["issues"]
+    ):
+        approved_rules.append("ROUTE_FLAG")
     if mode == "host":
-        decision["summary"] = (f"批准 {len(approved_rules)} 类安全规则，"
-                               f"保留 {len(local['reject_manual_notes'])} 项人工复核。")
+        decision["summary"] = (f"批准 {len(approved_rules)} 类规则，"
+                               f"初检有 {len(local['reject_manual_notes'])} 项需复核。")
     fix_result: dict[str, Any] | None = None
     if apply:
         if approved_rules:

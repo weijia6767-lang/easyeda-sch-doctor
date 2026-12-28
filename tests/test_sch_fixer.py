@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -72,9 +72,14 @@ class TestSchFixer(unittest.TestCase):
                 {"ok": True, "value": {"pages": [], "netlistProtel": "(\nGND\nR1-1\n)\n"}},
             ]
 
-            res = fix_project_with_gate(eprj3, bridge=fake_bridge, dry_run=False)
+            # This bridge is in-memory. Do not stage a fake project in a real EDA library.
+            with patch("sch_doctor.cli_bridge.get_app_project_dirs", return_value=[]):
+                res = fix_project_with_gate(eprj3, bridge=fake_bridge, dry_run=False)
             self.assertEqual(res["status"], "rolled_back")
             self.assertFalse(res["netlist_gate"]["equivalent"])
+            self.assertEqual(res["netlist_gate"]["named_diffs"], [
+                {"net": "GND", "missing_in_after": ["C1-1"], "added_in_after": []}
+            ])
             self.assertEqual(p1.read_bytes(), original_bytes)
 
     def test_fixer_never_creates_flag_wire_overlap_and_fixes_existing_overlap(self) -> None:

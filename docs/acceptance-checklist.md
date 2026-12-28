@@ -1,5 +1,27 @@
 # 目标验收表
 
+## 2026-12-28 · 开启末段引线绕行
+
+Windows、Python 3.12.14（-S）、嘉立创 EDA 专业版 4.1.128。对三个内置样例的独立副本重放四类规则，并显式开启绕行。未调用外部模型。下表链接含客户端导出图纸、逐网引脚、格式校验和 DRC。
+
+| 工程 | 操作数 | 倒置符号 | 人工复核 | DRC 总数 | 剩余错误 | Protel2 等价 |
+|---|---:|---:|---:|---:|---:|---|
+| [555 呼吸灯](reports/555-routed.html) | 57 | 8 → 1 | 13 → 6 | 4 → 1 | 0 | 19 网通过 |
+| [多缺陷板](reports/labels-routed.html) | 59 | 8 → 1 | 13 → 6 | 4 → 1 | 0 | 19 网通过 |
+| [故障边界板](reports/boundary-routed.html) | 57 | 8 → 1 | 15 → 8 | 7 → 4 | 2 | 18 网通过 |
+
+```bash
+python -B -S -X utf8 cli.py verify-cases --html --route-flags --approve-rule REDUNDANT_WIRE_NET --approve-rule NET_LABEL_OFF_GRID --approve-rule LABEL_PIN_OVERLAP --approve-rule COMPONENT_TEXT_OVERLAP --work-dir work/route-verified --out-json work/route-live.json
+```
+
+三例的初检可修项各为 50、52、50，复开后均为 0。每例另有 7 个初检人工项通过路径检查，替换末段后共形成 18 段引线。对照复开 SVG 核实符号引脚及路径，格式检查均无错误，客户端器件重叠为零。逐文件比较仅 `sch/Schematic1/P1.esch2` 改变。单测中的模拟重叠与断线不计入实机结果。
+
+以 U2 的 RESET 为例，原引线固定端 (750, 485) 不变，`VBAT_SW` 从 (750, 470) 移到 (805, 445)，方向由 180° 变为 0°。报告中的 `path` 采用原理图坐标。三例仍需人工检查 (540, 565) 的 GND、CHRG、STDBY、U1 位号和两个 LED 名称。第三例额外保留 C1 关联缺失和真实悬空脚。三例基于同一电路，不能据此推断其他拓扑的修复率。
+
+禁用客户端时使用 `verify-cases --route-flags --static-only`，预期人工项为 6、6、7。第三例的动态悬空脚检查仅在实机运行。以下为较早的默认模式基准。
+
+## 2026-12-22 · 默认模式
+
 2026-12-22 · Windows · Python 3.12.10（-S）· 嘉立创 EDA 专业版 4.1.128。使用仓库三例的独立副本，按[宿主复测命令](multi-model-verification.md)运行。下表来自[本次验收 JSON](host-verification.json)，已移除工作目录。原仓库 12 月 14 日的数据与本版规则不同。
 
 | 案例 | 可自动修复项 | 人工项 | DRC 总数 | 修复后 DRC 错误 | Protel2 网络数 | 网表等价 | 格式错误 |

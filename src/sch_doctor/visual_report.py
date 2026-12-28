@@ -57,7 +57,7 @@ def _items(before, after, fix, points, positions):
     actions = [act for f in fix["file_results"] for act in f["applied_actions"]]
     for action in actions:
         code, uid = action["rule"], action["target_id"]
-        issue = initial.get((code, uid), {})
+        issue = initial.get(("INVERTED_NET_FLAG" if code == "ROUTE_FLAG" else code, uid), {})
         old = points[0].get(uid) or _point(issue.get("location"))
         new = points[1].get(uid) or positions.get(uid)
         removed = code == "REDUNDANT_WIRE_NET"
@@ -69,7 +69,8 @@ def _items(before, after, fix, points, positions):
             new = old
         items.append(dict(kind="fixed", code=code, target=uid, name=issue.get("designator_or_net") or uid,
                           detail=detail, message=issue.get("message", ""),
-                          old=old, new=None if removed else new, removed=removed))
+                          old=old, new=None if removed else new, removed=removed,
+                          **({"path": action["path"]} if code == "ROUTE_FLAG" else {})))
     for issue in after["issues"]:
         uid = issue["target_id"]
         location = _point(issue.get("location"))
@@ -124,13 +125,16 @@ def save_report(out: Path, source: Path, before, after, agent, requested):
     positions = {r.record_id: _point(r.payload) for r in doc._sch_page_records()
                  if r.record_type in {"ATTR", "COMPONENT"}}
     items = _items(before, after, fix, points, positions)
+    if any(i["code"] == "ROUTE_FLAG" for i in items) and after["summary"]["overlaps"]:
+        raise ValueError("复开后检出器件重叠，取消绕线报告")
     for item in items:
         if item["kind"] == "fixed" and item["removed"] and item["target"] in points[1]:
             raise ValueError("复开图中仍有已删除的 NET 标签，请检查导出内容")
     evidence = {
         "name": source.name, "page": page.name, "project": Path(after["project"]).stem,
         "before": before["summary"], "after": after["summary"],
-        "mode": "宿主指定规则" if requested is not None else "本地确定性策略",
+        "mode": ("宿主指定规则" if requested is not None else "本地确定性策略")
+                + ("（已开启引线绕行）" if "ROUTE_FLAG" in agent["decision"]["approved_rules"] else ""),
         "requested": requested,
         "approved": agent["decision"]["approved_rules"], "items": items,
         "formats": [_check_format(a) for a in (before, after)],

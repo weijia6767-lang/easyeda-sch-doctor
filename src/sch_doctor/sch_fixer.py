@@ -11,6 +11,7 @@ from typing import Any
 
 from sch_doctor.cli_bridge import EdaCliBridge
 from sch_doctor.esch2_parser import Esch2Document
+from sch_doctor.flag_routes import route_flags
 from sch_doctor.netlist_gate import compare_netlists
 from sch_doctor.sch_auditor import (
     _cli_collect_sch_diagnostics,
@@ -70,7 +71,7 @@ def fix_esch2_static(
                         "detail": f"删除冗余导线网络属性 NET={issue['designator_or_net']}",
                     })
 
-    if remove_attr_ids and not dry_run:
+    if remove_attr_ids:
         doc.remove_records_by_ids(remove_attr_ids)
 
     # 2. 安全处理倒置与压线网络符号（避免盲目旋转造成符号压线重叠）
@@ -89,8 +90,7 @@ def fix_esch2_static(
             strategy = meta.get("fix_strategy") or "rotate_only"
 
             if strategy == "rotate_only":
-                if not dry_run:
-                    doc.update_record_payload(fid, lambda p: {**p, "rotation": 0})
+                doc.update_record_payload(fid, lambda p: {**p, "rotation": 0})
                 fixed_inverted_flags += 1
                 applied_actions.append({
                     "rule": issue["code"],
@@ -104,19 +104,15 @@ def fix_esch2_static(
                 old_y = float(fp.get("old_y", 0))
                 new_y = fp.get("new_y")
                 if line_id and new_y is not None:
-                    if not dry_run:
-                        def _update_line_end(
-                            lp: dict[str, Any], ox: float = old_x, oy: float = old_y, ny: Any = new_y
-                        ) -> dict[str, Any]:
-                            np = dict(lp)
-                            if abs(float(np.get("startX", 0)) - ox) < 1e-3 and abs(float(np.get("startY", 0)) - oy) < 1e-3:
-                                np["startY"] = ny
-                            elif abs(float(np.get("endX", 0)) - ox) < 1e-3 and abs(float(np.get("endY", 0)) - oy) < 1e-3:
-                                np["endY"] = ny
-                            return np
+                    def _update_line_end(lp, ox=old_x, oy=old_y, ny=new_y):
+                        for end in ("start", "end"):
+                            if (abs(float(lp[end + "X"]) - ox) < 1e-3
+                                    and abs(float(lp[end + "Y"]) - oy) < 1e-3):
+                                return {**lp, end + "Y": ny}
+                        raise ValueError("镜像引线的端点已变化")
 
-                        doc.update_record_payload(line_id, _update_line_end)
-                        doc.update_record_payload(fid, lambda p, ny=new_y: {**p, "y": ny, "rotation": 0})
+                    doc.update_record_payload(line_id, _update_line_end)
+                    doc.update_record_payload(fid, lambda p, ny=new_y: {**p, "y": ny, "rotation": 0})
                     fixed_inverted_flags += 1
                     applied_actions.append({
                         "rule": issue["code"],
@@ -131,13 +127,25 @@ def fix_esch2_static(
         if (not pos or not issue["auto_fixable"] or issue["code"] not in enabled_rules
                 or aid in moved or aid in remove_attr_ids):
             continue
-        if not dry_run:
-            doc.update_record_payload(aid, lambda payload: {**payload, **pos})
+        doc.update_record_payload(aid, lambda payload: {**payload, **pos})
         moved.add(aid)
         if issue["code"] != "COMPONENT_TEXT_OVERLAP":
             aligned_net_labels += 1
         applied_actions.append({"rule": issue["code"], "target_id": aid,
                                 "detail": issue["suggestion"]})
+
+    if "ROUTE_FLAG" in enabled_rules:
+        targets = [i["target_id"] for i in skipped_manual_issues if i["code"] == "INVERTED_NET_FLAG"
+                   and i["meta"].get("fix_strategy") == "manual_reroute"]
+        labels = {a["target_id"]: a for a in applied_actions if a["rule"] == "COMPONENT_TEXT_OVERLAP"}
+        movable = {i["target_id"]: (i["location"]["x"], i["location"]["y"])
+                   for i in issues if i["target_id"] in labels}
+        routes = route_flags(doc, targets, movable, labels)
+        routed = {a["target_id"] for a in routes}
+        applied_actions.extend(routes)
+        fixed_inverted_flags += len(routes)
+        skipped_manual_issues = [i for i in skipped_manual_issues
+                                 if i["code"] != "INVERTED_NET_FLAG" or i["target_id"] not in routed]
 
     if not dry_run and applied_actions:
         doc.dump(esch2_path)
@@ -245,6 +253,11 @@ def fix_project_with_gate(
 
                 if errors("after") - errors("before"):
                     raise ValueError("修复后新增 DRC 错误")
+                if any(a["rule"] == "ROUTE_FLAG" for a in file_result["applied_actions"]):
+                    for phase in ("before", "after"):
+                        check = result[phase + "_drc_pages"][0].get("overlaps")
+                        if not isinstance(check, dict) or check.get("overlaps") != []:
+                            raise ValueError("存在器件重叠或缺少重叠检查，取消绕线")
                 if candidate.read_bytes() != data:
                     raise ValueError("验证期间候选图页发生变化")
             audit = audit_project(project, static_only=True)

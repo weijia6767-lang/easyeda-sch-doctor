@@ -31,6 +31,23 @@ python -B -S -X utf8 cli.py verify-cases --html --out-json work/visual.json
 
 客户端在修复前和写入副本后分别导出 SVG。仅当候选通过门禁，且复开后原图与结果的格式及 Protel2 检查也通过时，才生成验收 HTML。导出或复验失败时查看退出码和失败提示，原件可用于重试。离线预览用 `verify-cases --static-only`。分享自有工程报告前请核对图纸、器件和网络信息。
 
+## 可选的电源符号扶正
+
+2026-12-28 在嘉立创 4.1.128 实测，每例 8 个倒置符号中有 7 个完成扶正。另一个 GND 受 LED 型号文字阻挡。三例均来自同一套 555 设计，详见[验收记录](docs/acceptance-checklist.md)。
+
+查看带绕行的对照报告 · [555 呼吸灯](docs/reports/555-routed.html) · [多缺陷板](docs/reports/labels-routed.html) · [故障边界板](docs/reports/boundary-routed.html)
+
+只在需要调整现有末段引线时使用 `--route-flags`。先看离线候选，再在已启动客户端的电脑上生成对照报告。
+
+```bash
+python -B -S -X utf8 cli.py verify-cases --static-only --route-flags --out-json work/route-preview.json
+python -B -S -X utf8 cli.py repair examples/case1_555_breathing_led --route-flags --out work/route-demo
+```
+
+在报告里搜索 `ROUTE_FLAG` 可定位移动前后的符号。搜索 `VBAT_SW` 可查看开关与 U2 的两个独立落点。检查新引线、文字、未修复项和逐网引脚。未指定开关时仍按上表的范围执行。
+
+仅 `repair` 和 `verify-cases` 支持此选项。它独立于 `--approve-rule`，外部模型无法自行打开。若限定规则，未批准删除的网络标签仍会阻止该线组绕行。引脚不明、断线、锁定或找不到可用路径就保留原状。见[几何限制](docs/design.md)。
+
 ## 从克隆到第一次体检
 
 ```bash

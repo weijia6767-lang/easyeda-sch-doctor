@@ -23,6 +23,8 @@ python cli.py audit examples/case3_boundary_fault_board --out-json work/audit.js
 
 ## 执行与复核
 
+仅在任务允许调整现有电源符号的末段引线时，对新副本使用 `repair <工程> --route-flags --out <新目录>`。此选项对初检中无法直接扶正的倒置符号额外做路径检查，默认关闭。不能凭 `--approve-rule ROUTE_FLAG` 启用。核对报告中的 `ROUTE_FLAG`、原引脚、文字位置和最终人工清单。不要用它修补断线。
+
 只对明确获准的工程副本执行 `--apply`。将批准规则逐个传入，例如仅去冗余标签时执行下列命令。
 
 ```bash
