@@ -206,7 +206,9 @@ def fix_project_with_gate(
         page = identity.path
         original = page.read_bytes()
         with tempfile.TemporaryDirectory(prefix="sch_doctor_") as temp:
-            dest = Path(temp) / eprj3.stem
+            # Windows TEMP may use an 8.3 alias. Normalize the staging root
+            # before comparing paths, keeping all project link checks intact.
+            dest = Path(temp).resolve(strict=True) / eprj3.stem
             if dest.is_relative_to(eprj3.parent):
                 raise ValueError("临时目录不能在工程内")
             shutil.copytree(eprj3.parent, dest, ignore=shutil.ignore_patterns(".git", "__pycache__"))

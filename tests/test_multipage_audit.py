@@ -41,7 +41,7 @@ class MultiAudit(unittest.TestCase):
         self.assertEqual(result["summary"]["drc_total"], 2)
         for issue in result["issues"]:
             expected = self.entry if issue["code"] == "SINGLE_PIN_NET_OR_DANGLING" else self.paths[1]
-            self.assertEqual(issue["file"], expected.as_posix())
+            self.assertEqual(issue["file"], expected.resolve().as_posix())
         md = render_markdown_report(result)
         self.assertIn("b/P1.esch2", md)
         self.assertIn("只读", md)

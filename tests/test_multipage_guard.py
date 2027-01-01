@@ -29,6 +29,16 @@ class MultiPageGuard(unittest.TestCase):
         self.page.write_bytes(self.original)
         self.extra = self.page.with_name("P2.esch2")
 
+    def test_temp_path_alias_is_not_a_link_in_the_project(self):
+        scratch = self.root.parent / "scratch"
+        child = scratch / "alias"
+        child.mkdir(parents=True)
+        with patch("sch_doctor.sch_fixer.tempfile.TemporaryDirectory") as temporary:
+            temporary.return_value.__enter__.return_value = str(child / "..")
+            result = fix_project_with_gate(self.entry, static_only=True)
+        self.assertEqual(result["status"], "dry_run", result.get("reason"))
+        self.assertEqual(self.page.read_bytes(), self.original)
+
     def test_reject_all_modifying_commands_before_external_access_or_copy(self):
         self.extra.write_bytes(self.original)
         out = self.root.parent / "review"
