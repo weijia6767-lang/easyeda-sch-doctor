@@ -1,0 +1,667 @@
+{
+  "sensor": {
+    "client": {
+      "source": {
+        "LICENSE": "591909783b35843e4b85b2fd2872077cf62fd788979cbfe0ad582ac06b318848",
+        "MultiSheet_Sensor_Node.eprj3": "f47fc28db25a7ed40e5611af19bdb87d16eda9aa09db1698c4a018654e3281dc",
+        "panel/Panel1.epan2": "0652a217669819656f03551fdc482fed2a331b0f0c295180f0f693c0580ac076",
+        "pcb/PCB1.epcb2": "65e2762ee66c302dfe2a6698d4859d18a363024b8c8f9191ad75f2d3c215e95b",
+        "sch/Schematic1/P1.esch2": "fc73901685051509637db0a8a4bd657dca59cceff76a4cd31a45d4d8101f1d0d",
+        "sch/Schematic1/P2.esch2": "251ee11b75eb01a424dfa320ad4c1281913740ffe051bff24bc5a4bdce8e3b95",
+        "sch/Schematic1/Schematic1.ecfg": "c26a71d23a0954951eb21f68ecbc43151b71128a2b24f20278f40c8cfa7d2586"
+      },
+      "pages": [
+        {
+          "file": "P1.esch2",
+          "uuid": "24ebde6a3236cbe2",
+          "drc_observations": 1,
+          "checked": 11,
+          "overlaps": 0
+        },
+        {
+          "file": "P2.esch2",
+          "uuid": "0151df06d0bb24b8",
+          "drc_observations": 1,
+          "checked": 9,
+          "overlaps": 0
+        }
+      ],
+      "summary": {
+        "total_issues": 71,
+        "auto_fixable_count": 60,
+        "manual_only_count": 11,
+        "drc_total": 1,
+        "drc_errors": 0,
+        "drc_warnings": 1,
+        "single_pin_nets": 0,
+        "overlaps": 0
+      },
+      "format": [
+        {
+          "error": 0,
+          "warning": 1,
+          "info": 1,
+          "byCode": {
+            "COMPANION_MISSING": 1,
+            "REF_UNVERIFIABLE": 1
+          }
+        },
+        {
+          "error": 0,
+          "warning": 1,
+          "info": 1,
+          "byCode": {
+            "COMPANION_MISSING": 1,
+            "REF_UNVERIFIABLE": 1
+          }
+        }
+      ],
+      "drc": [
+        {
+          "page": "sch/Schematic1/P2.esch2, sch/Schematic1/P1.esch2",
+          "sheet_ids": [
+            "0151df06d0bb24b8",
+            "24ebde6a3236cbe2"
+          ],
+          "type": "warn",
+          "rule": "ATTRMATCHCODE",
+          "primitives": "C3($1I9), C102($2I4), LED101($2I10)"
+        }
+      ],
+      "components": 20,
+      "nets": 10,
+      "pins": 62,
+      "cross": {
+        "GND": {
+          "P2": [
+            "C101-1",
+            "C102-1",
+            "J101-2",
+            "J102-1",
+            "J102-5",
+            "J102-6",
+            "J103-1",
+            "J103-5",
+            "J103-6",
+            "LED101-2"
+          ],
+          "P1": [
+            "C1-1",
+            "C2-1",
+            "C3-1",
+            "J1-1",
+            "J1-2",
+            "J1-3",
+            "J1-4",
+            "J1-A1B12",
+            "J1-B1A12",
+            "J2-3",
+            "J2-4",
+            "LED1-1",
+            "R1-1",
+            "R2-1",
+            "U1-1"
+          ]
+        },
+        "VDD_3V3": {
+          "P2": [
+            "C101-2",
+            "C102-2",
+            "J101-1",
+            "J102-2",
+            "J103-2",
+            "R101-2",
+            "R102-2",
+            "R103-1"
+          ],
+          "P1": [
+            "C2-2",
+            "C3-2",
+            "J2-2",
+            "R3-1",
+            "U1-2",
+            "U1-4"
+          ]
+        }
+      },
+      "refused": [
+        [
+          "fix",
+          2
+        ],
+        [
+          "repair",
+          2
+        ],
+        [
+          "agent",
+          2
+        ]
+      ],
+      "unchanged": true
+    },
+    "api_static": {
+      "board": "sensor",
+      "mode": "api / static-only / no apply",
+      "endpoint": "http://127.0.0.1:18264/v1/chat/completions",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "source": {
+        "LICENSE": "591909783b35843e4b85b2fd2872077cf62fd788979cbfe0ad582ac06b318848",
+        "MultiSheet_Sensor_Node.eprj3": "f47fc28db25a7ed40e5611af19bdb87d16eda9aa09db1698c4a018654e3281dc",
+        "panel/Panel1.epan2": "0652a217669819656f03551fdc482fed2a331b0f0c295180f0f693c0580ac076",
+        "pcb/PCB1.epcb2": "65e2762ee66c302dfe2a6698d4859d18a363024b8c8f9191ad75f2d3c215e95b",
+        "sch/Schematic1/P1.esch2": "fc73901685051509637db0a8a4bd657dca59cceff76a4cd31a45d4d8101f1d0d",
+        "sch/Schematic1/P2.esch2": "251ee11b75eb01a424dfa320ad4c1281913740ffe051bff24bc5a4bdce8e3b95",
+        "sch/Schematic1/Schematic1.ecfg": "c26a71d23a0954951eb21f68ecbc43151b71128a2b24f20278f40c8cfa7d2586"
+      },
+      "unchanged": true,
+      "summary": {
+        "total_issues": 71,
+        "auto_fixable_count": 60,
+        "manual_only_count": 11,
+        "drc_total": 0,
+        "drc_errors": 0,
+        "drc_warnings": 0,
+        "single_pin_nets": 0,
+        "overlaps": 0
+      },
+      "llm_meta": {
+        "transport": {
+          "http_status": 200,
+          "response_id": "chatcmpl-uff8GI6afLbAYaCeV6sUa3dB0B1XRIIE",
+          "response_model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+          "finish_reason": "stop"
+        },
+        "usage": {
+          "completion_tokens": 121,
+          "prompt_tokens": 6758,
+          "total_tokens": 6879,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "raw_response": "{\n  \"approved_rules\": [\"REDUNDANT_WIRE_NET\", \"LABEL_PIN_OVERLAP\", \"COMPONENT_TEXT_OVERLAP\"],\n  \"reject_manual_notes\": [\n    {\"code\": \"FLAG_WIRE_OVERLAP\", \"target\": \"GND\", \"advice\": \"网络符号 GND (0°) 主体压在自身相连引线上，存在视觉重叠。请检查并修复。\"}\n  ],\n  \"summary\": \"所有可自动修复的问题已处理，需人工处理的为 FLAG_WIRE_OVERLAP 规则。\"\n}"
+      },
+      "approved": [
+        "COMPONENT_TEXT_OVERLAP",
+        "LABEL_PIN_OVERLAP",
+        "REDUNDANT_WIRE_NET"
+      ],
+      "manual": 11
+    }
+  },
+  "custom": {
+    "client": {
+      "source": {
+        "I2C_LDO_TwoPage.eprj3": "3499d224b8f476813dd1b755cadd58df78919f777f405754a7b46e9da4c91a70",
+        "LICENSE-I2C": "591909783b35843e4b85b2fd2872077cf62fd788979cbfe0ad582ac06b318848",
+        "LICENSE-LDO": "865dcc239256dacb8ff152abf5571940e6c4d789364ee32ecd5add8f357d678d",
+        "sch/Schematic1/P1.esch2": "68f957b25ea2feb17e97a95c4614481fce8fbd7a3e5703781335fd462db9d3ad",
+        "sch/Schematic1/P2.esch2": "b2d4fdf9701cf1cbf891156d1a05c5945e4a8309d3c780cb53afe53801c4a6c0",
+        "sch/Schematic1/Schematic1.ecfg": "e94afb859ff03d08999b802e088a51548fd5853db07c72315cd75fb5fd048964"
+      },
+      "pages": [
+        {
+          "file": "P1.esch2",
+          "uuid": "d67a441697a8474f",
+          "drc_observations": 2,
+          "checked": 9,
+          "overlaps": 0
+        },
+        {
+          "file": "P2.esch2",
+          "uuid": "b48766ba1a1099fc",
+          "drc_observations": 2,
+          "checked": 6,
+          "overlaps": 0
+        }
+      ],
+      "summary": {
+        "total_issues": 48,
+        "auto_fixable_count": 38,
+        "manual_only_count": 10,
+        "drc_total": 2,
+        "drc_errors": 0,
+        "drc_warnings": 2,
+        "single_pin_nets": 0,
+        "overlaps": 0
+      },
+      "format": [
+        {
+          "error": 0,
+          "warning": 1,
+          "info": 1,
+          "byCode": {
+            "COMPANION_MISSING": 1,
+            "REF_UNVERIFIABLE": 1
+          }
+        },
+        {
+          "error": 0,
+          "warning": 1,
+          "info": 1,
+          "byCode": {
+            "COMPANION_MISSING": 1,
+            "REF_UNVERIFIABLE": 1
+          }
+        }
+      ],
+      "drc": [
+        {
+          "page": "sch/Schematic1/P2.esch2",
+          "sheet_ids": [
+            "b48766ba1a1099fc"
+          ],
+          "type": "warn",
+          "rule": "ONENETNAME",
+          "primitives": "$2N3"
+        },
+        {
+          "page": "sch/Schematic1/P1.esch2",
+          "sheet_ids": [
+            "d67a441697a8474f"
+          ],
+          "type": "warn",
+          "rule": "ATTRMATCHCODE",
+          "primitives": "C2($1I4), LED1($1I10)"
+        }
+      ],
+      "components": 15,
+      "nets": 7,
+      "pins": 43,
+      "cross": {
+        "GND": {
+          "P2": [
+            "C101-2",
+            "C102-2",
+            "C103-2",
+            "J101-2",
+            "R101-2",
+            "U101-1"
+          ],
+          "P1": [
+            "C1-1",
+            "C2-1",
+            "J1-2",
+            "J2-1",
+            "J2-5",
+            "J2-6",
+            "J3-1",
+            "J3-5",
+            "J3-6",
+            "LED1-2"
+          ]
+        }
+      },
+      "refused": [
+        [
+          "fix",
+          2
+        ],
+        [
+          "repair",
+          2
+        ],
+        [
+          "agent",
+          2
+        ]
+      ],
+      "unchanged": true
+    },
+    "api_static": {
+      "board": "custom",
+      "mode": "api / static-only / no apply",
+      "endpoint": "http://127.0.0.1:18264/v1/chat/completions",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "source": {
+        "I2C_LDO_TwoPage.eprj3": "3499d224b8f476813dd1b755cadd58df78919f777f405754a7b46e9da4c91a70",
+        "LICENSE-I2C": "591909783b35843e4b85b2fd2872077cf62fd788979cbfe0ad582ac06b318848",
+        "LICENSE-LDO": "865dcc239256dacb8ff152abf5571940e6c4d789364ee32ecd5add8f357d678d",
+        "sch/Schematic1/P1.esch2": "68f957b25ea2feb17e97a95c4614481fce8fbd7a3e5703781335fd462db9d3ad",
+        "sch/Schematic1/P2.esch2": "b2d4fdf9701cf1cbf891156d1a05c5945e4a8309d3c780cb53afe53801c4a6c0",
+        "sch/Schematic1/Schematic1.ecfg": "e94afb859ff03d08999b802e088a51548fd5853db07c72315cd75fb5fd048964"
+      },
+      "unchanged": true,
+      "summary": {
+        "total_issues": 48,
+        "auto_fixable_count": 38,
+        "manual_only_count": 10,
+        "drc_total": 0,
+        "drc_errors": 0,
+        "drc_warnings": 0,
+        "single_pin_nets": 0,
+        "overlaps": 0
+      },
+      "llm_meta": {
+        "transport": {
+          "http_status": 200,
+          "response_id": "chatcmpl-9xD0i6iaqY1M20NcB4ztcXh4jMrjG8lk",
+          "response_model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+          "finish_reason": "stop"
+        },
+        "usage": {
+          "completion_tokens": 313,
+          "prompt_tokens": 4509,
+          "total_tokens": 4822,
+          "prompt_tokens_details": {
+            "cached_tokens": 304
+          }
+        },
+        "raw_response": "{\n  \"approved_rules\": [\"REDUNDANT_WIRE_NET\", \"INVERTED_NET_FLAG\", \"FLAG_WIRE_OVERLAP\", \"NET_LABEL_OFF_GRID\", \"LABEL_PIN_OVERLAP\", \"COMPONENT_TEXT_OVERLAP\"],\n  \"reject_manual_notes\": [\n    {\"code\": \"FLAG_WIRE_OVERLAP\", \"target\": \"GND\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"LED1.Designator\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"VOUT_3V3\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"U101.Name\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"C101.Name\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"C102.Name\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"R101.Name\", \"advice\": \"给工程师的具体排查建议\"}\n  ],\n  \"summary\": \"所有可自动修复的问题已修复，需人工处理的为不可盲修的问题。\"\n}"
+      },
+      "approved": [
+        "COMPONENT_TEXT_OVERLAP",
+        "LABEL_PIN_OVERLAP",
+        "REDUNDANT_WIRE_NET"
+      ],
+      "manual": 10
+    }
+  },
+  "ldo": {
+    "case": "ldo",
+    "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+    "provider": "llama.cpp",
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "endpoint": "http://127.0.0.1:18263/v1/chat/completions",
+    "seconds_with_client": 63.31,
+    "model_response": {
+      "usage": {
+        "completion_tokens": 98,
+        "prompt_tokens": 1494,
+        "total_tokens": 1592,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "raw_response": "{\n  \"approved_rules\": [\"LABEL_PIN_OVERLAP\", \"COMPONENT_TEXT_OVERLAP\"],\n  \"reject_manual_notes\": [\n    {\"code\": \"LABEL_PIN_OVERLAP\", \"target\": \"GND\", \"advice\": \"检查导线与文字之间的距离，确保不遮挡引脚编号。\"}\n  ],\n  \"summary\": \"本次诊断发现13个问题，其中13个可自动修复，无需人工处理。\"\n}"
+    },
+    "local_candidates": [
+      "COMPONENT_TEXT_OVERLAP",
+      "LABEL_PIN_OVERLAP",
+      "REDUNDANT_WIRE_NET"
+    ],
+    "approved": [
+      "COMPONENT_TEXT_OVERLAP",
+      "LABEL_PIN_OVERLAP"
+    ],
+    "actions": {
+      "LABEL_PIN_OVERLAP": 2,
+      "COMPONENT_TEXT_OVERLAP": 4
+    },
+    "manual_kept": 0,
+    "status": "applied",
+    "before": {
+      "total_issues": 13,
+      "auto_fixable_count": 13,
+      "manual_only_count": 0,
+      "drc_total": 1,
+      "drc_errors": 0,
+      "drc_warnings": 1,
+      "single_pin_nets": 0,
+      "overlaps": 0
+    },
+    "after": {
+      "total_issues": 7,
+      "auto_fixable_count": 7,
+      "manual_only_count": 0,
+      "drc_total": 1,
+      "drc_errors": 0,
+      "drc_warnings": 1,
+      "single_pin_nets": 0,
+      "overlaps": 0
+    },
+    "reopen": {
+      "equivalent": true,
+      "errors": [],
+      "named_diffs": [],
+      "anon_removed": [],
+      "anon_added": [],
+      "net_count_before": 3,
+      "net_count_after": 3
+    },
+    "source": {
+      "LICENSE": "865dcc239256dacb8ff152abf5571940e6c4d789364ee32ecd5add8f357d678d",
+      "normal-ldo-demo-1798659881413.eprj3": "c6b1922c950cc296ddfd729e2123d920300dc81bc1671d5e2741a7ca5da45498",
+      "panel/Panel1.epan2": "229fdf1f3524f6e0bbc26eb30c0fa5e48adda247eca21458130790e78a22c37b",
+      "pcb/PCB2.epcb2": "56a0f616a523de8ba7df527ed12ff508b8c3a3bf1421fe25d4af2925361fe801",
+      "sch/Schematic1/P1.esch2": "1d6fd01a40bc9dd4e0378725ee722dc783326d28b0f370fa38e6f649c5bd10d0",
+      "sch/Schematic1/Schematic1.ecfg": "f714afc5b8ba4ff5cacd17d100589ecf3fcc0fac5478c0ec112621e86d832289"
+    },
+    "modified": [
+      "sch/Schematic1/P1.esch2"
+    ],
+    "copy": {
+      "LICENSE": "865dcc239256dacb8ff152abf5571940e6c4d789364ee32ecd5add8f357d678d",
+      "normal-ldo-demo-1798659881413.eprj3": "c6b1922c950cc296ddfd729e2123d920300dc81bc1671d5e2741a7ca5da45498",
+      "panel/Panel1.epan2": "229fdf1f3524f6e0bbc26eb30c0fa5e48adda247eca21458130790e78a22c37b",
+      "pcb/PCB2.epcb2": "56a0f616a523de8ba7df527ed12ff508b8c3a3bf1421fe25d4af2925361fe801",
+      "sch/Schematic1/P1.esch2": "6c9ee576c15b6fdb7f1cd4cda5fc952a0b17aa8b3b789a50e742079c3969856a",
+      "sch/Schematic1/Schematic1.ecfg": "f714afc5b8ba4ff5cacd17d100589ecf3fcc0fac5478c0ec112621e86d832289"
+    }
+  },
+  "rc": {
+    "case": "rc",
+    "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+    "provider": "llama.cpp",
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "endpoint": "http://127.0.0.1:18263/v1/chat/completions",
+    "seconds_with_client": 84.12,
+    "model_response": {
+      "transport": {
+        "http_status": 200,
+        "response_id": "chatcmpl-rTZY8v91WY3yoOeWwYCSXsFn7GaewLPu",
+        "response_model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+        "finish_reason": "stop"
+      },
+      "usage": {
+        "completion_tokens": 158,
+        "prompt_tokens": 1077,
+        "total_tokens": 1235,
+        "prompt_tokens_details": {
+          "cached_tokens": 304
+        }
+      },
+      "raw_response": "{\n  \"approved_rules\": [\"LABEL_PIN_OVERLAP\", \"REDUNDANT_WIRE_NET\"],\n  \"reject_manual_notes\": [\n    {\"code\": \"LABEL_PIN_OVERLAP\", \"target\": \"N_MID\", \"advice\": \"给工程师建议：检查网络标签与导线端点的距离，确保引脚编号不被遮挡。\"},\n    {\"code\": \"LABEL_PIN_OVERLAP\", \"target\": \"VOUT\", \"advice\": \"给工程师建议：检查网络标签与导线端点的距离，确保引脚编号不被遮挡。\"}\n  ],\n  \"summary\": \"本次诊断发现 8 个问题，其中 6 个可自动修复，2 个需人工处理。\"\n}"
+    },
+    "local_candidates": [
+      "LABEL_PIN_OVERLAP",
+      "REDUNDANT_WIRE_NET"
+    ],
+    "approved": [
+      "LABEL_PIN_OVERLAP",
+      "REDUNDANT_WIRE_NET"
+    ],
+    "actions": {
+      "REDUNDANT_WIRE_NET": 4,
+      "LABEL_PIN_OVERLAP": 2
+    },
+    "manual_kept": 2,
+    "status": "applied",
+    "before": {
+      "total_issues": 8,
+      "auto_fixable_count": 6,
+      "manual_only_count": 2,
+      "drc_total": 5,
+      "drc_errors": 0,
+      "drc_warnings": 5,
+      "single_pin_nets": 1,
+      "overlaps": 0
+    },
+    "after": {
+      "total_issues": 2,
+      "auto_fixable_count": 0,
+      "manual_only_count": 2,
+      "drc_total": 2,
+      "drc_errors": 0,
+      "drc_warnings": 2,
+      "single_pin_nets": 1,
+      "overlaps": 0
+    },
+    "reopen": {
+      "equivalent": true,
+      "errors": [],
+      "named_diffs": [],
+      "anon_removed": [],
+      "anon_added": [],
+      "net_count_before": 4,
+      "net_count_after": 4
+    },
+    "source": {
+      "04_wired_rc_selection_demo.eprj3": "5a5580b1ba23048cc59ea8a861813cf4285f7a4a8324b9d45aadc49f8532d684",
+      "LICENSE": "fa08084fa6d778349fdf1166f319d7561f7e77f21f7178e7b8ef935a50059a4a",
+      "panel/panel1.epan2": "b6f114533e007bb62413f2eaad77909f81ec6a14bbe3184664b6516d3d575604",
+      "pcb/pcb1.epcb2": "6412a59a2da8f09219fae5395a2da385f6f934c5f25419f94bfcbea588fdcb41",
+      "sch/Schematic1/p1.esch2": "2c21135c604dca32aa50d6932151d82850808ee4bd3d75324df5a1a7fbbf6b14",
+      "sch/Schematic1/schematic1.ecfg": "66a8cae3a683827b5673885d95445314e99462931af920cca1aa6e1358ac4a1d"
+    },
+    "modified": [
+      "sch/Schematic1/p1.esch2"
+    ],
+    "copy": {
+      "04_wired_rc_selection_demo.eprj3": "5a5580b1ba23048cc59ea8a861813cf4285f7a4a8324b9d45aadc49f8532d684",
+      "LICENSE": "fa08084fa6d778349fdf1166f319d7561f7e77f21f7178e7b8ef935a50059a4a",
+      "panel/panel1.epan2": "b6f114533e007bb62413f2eaad77909f81ec6a14bbe3184664b6516d3d575604",
+      "pcb/pcb1.epcb2": "6412a59a2da8f09219fae5395a2da385f6f934c5f25419f94bfcbea588fdcb41",
+      "sch/Schematic1/p1.esch2": "dee8fe756654ca9f64e408a2cdd8d7ba11e083548ad667c7b3345c6b8b89e864",
+      "sch/Schematic1/schematic1.ecfg": "66a8cae3a683827b5673885d95445314e99462931af920cca1aa6e1358ac4a1d"
+    }
+  },
+  "custom_dynamic": {
+    "board": "custom",
+    "mode": "api / dynamic / no apply",
+    "endpoint": "http://127.0.0.1:18263/v1/chat/completions",
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "source": {
+      "I2C_LDO_TwoPage.eprj3": "3499d224b8f476813dd1b755cadd58df78919f777f405754a7b46e9da4c91a70",
+      "LICENSE-I2C": "591909783b35843e4b85b2fd2872077cf62fd788979cbfe0ad582ac06b318848",
+      "LICENSE-LDO": "865dcc239256dacb8ff152abf5571940e6c4d789364ee32ecd5add8f357d678d",
+      "sch/Schematic1/P1.esch2": "68f957b25ea2feb17e97a95c4614481fce8fbd7a3e5703781335fd462db9d3ad",
+      "sch/Schematic1/P2.esch2": "b2d4fdf9701cf1cbf891156d1a05c5945e4a8309d3c780cb53afe53801c4a6c0",
+      "sch/Schematic1/Schematic1.ecfg": "e94afb859ff03d08999b802e088a51548fd5853db07c72315cd75fb5fd048964"
+    },
+    "unchanged": true,
+    "summary": {
+      "total_issues": 48,
+      "auto_fixable_count": 38,
+      "manual_only_count": 10,
+      "drc_total": 2,
+      "drc_errors": 0,
+      "drc_warnings": 2,
+      "single_pin_nets": 0,
+      "overlaps": 0
+    },
+    "llm_meta": {
+      "transport": {
+        "http_status": 200,
+        "response_id": "chatcmpl-UBFOSUbfrSPKbtB0jhYOJsvvrP4ChbCi",
+        "response_model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+        "finish_reason": "stop"
+      },
+      "usage": {
+        "completion_tokens": 314,
+        "prompt_tokens": 4509,
+        "total_tokens": 4823,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "raw_response": "{\n  \"approved_rules\": [\"REDUNDANT_WIRE_NET\", \"INVERTED_NET_FLAG\", \"FLAG_WIRE_OVERLAP\", \"NET_LABEL_OFF_GRID\", \"LABEL_PIN_OVERLAP\", \"COMPONENT_TEXT_OVERLAP\"],\n  \"reject_manual_notes\": [\n    {\"code\": \"FLAG_WIRE_OVERLAP\", \"target\": \"GND\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"LED1.Designator\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"VOUT_3V3\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"U101.Name\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"C101.Name\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"C102.Name\", \"advice\": \"给工程师的具体排查建议\"},\n    {\"code\": \"COMPONENT_TEXT_OVERLAP\", \"target\": \"R101.Name\", \"advice\": \"给工程师的具体排查建议\"}\n  ],\n  \"summary\": \"所有可自动修复的问题已自动修复，需人工处理的为不可盲修的问题。\"\n}"
+    },
+    "approved": [
+      "COMPONENT_TEXT_OVERLAP",
+      "LABEL_PIN_OVERLAP",
+      "REDUNDANT_WIRE_NET"
+    ],
+    "manual": 10,
+    "verified_summary": "本地筛选后保留 3 类规则，初检有 10 项需复核。只读，未写入。"
+  },
+  "ldo_repeat": {
+    "case": "ldo",
+    "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+    "provider": "llama.cpp",
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "endpoint": "http://127.0.0.1:18263/v1/chat/completions",
+    "seconds_with_client": 64.3,
+    "model_response": {
+      "transport": {
+        "http_status": 200,
+        "response_id": "chatcmpl-FKgQiZlHLSaHzDYt0XGecs29zlHL2dqY",
+        "response_model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+        "finish_reason": "stop"
+      },
+      "usage": {
+        "completion_tokens": 100,
+        "prompt_tokens": 1494,
+        "total_tokens": 1594,
+        "prompt_tokens_details": {
+          "cached_tokens": 304
+        }
+      },
+      "raw_response": "{\n  \"approved_rules\": [\"LABEL_PIN_OVERLAP\", \"COMPONENT_TEXT_OVERLAP\"],\n  \"reject_manual_notes\": [\n    {\"code\": \"LABEL_PIN_OVERLAP\", \"target\": \"GND\", \"advice\": \"检查导线与文字之间的距离，确保导线与文字之间的距离符合规范。\"}\n  ],\n  \"summary\": \"本次诊断发现13个问题，其中13个可自动修复，无需人工处理。\"\n}"
+    },
+    "local_candidates": [
+      "COMPONENT_TEXT_OVERLAP",
+      "LABEL_PIN_OVERLAP",
+      "REDUNDANT_WIRE_NET"
+    ],
+    "approved": [
+      "COMPONENT_TEXT_OVERLAP",
+      "LABEL_PIN_OVERLAP"
+    ],
+    "actions": {
+      "LABEL_PIN_OVERLAP": 2,
+      "COMPONENT_TEXT_OVERLAP": 4
+    },
+    "manual_kept": 0,
+    "status": "applied",
+    "before": {
+      "total_issues": 13,
+      "auto_fixable_count": 13,
+      "manual_only_count": 0,
+      "drc_total": 1,
+      "drc_errors": 0,
+      "drc_warnings": 1,
+      "single_pin_nets": 0,
+      "overlaps": 0
+    },
+    "after": {
+      "total_issues": 7,
+      "auto_fixable_count": 7,
+      "manual_only_count": 0,
+      "drc_total": 1,
+      "drc_errors": 0,
+      "drc_warnings": 1,
+      "single_pin_nets": 0,
+      "overlaps": 0
+    },
+    "reopen": {
+      "equivalent": true,
+      "errors": [],
+      "named_diffs": [],
+      "anon_removed": [],
+      "anon_added": [],
+      "net_count_before": 3,
+      "net_count_after": 3
+    },
+    "source": {
+      "LICENSE": "865dcc239256dacb8ff152abf5571940e6c4d789364ee32ecd5add8f357d678d",
+      "normal-ldo-demo-1798659881413.eprj3": "c6b1922c950cc296ddfd729e2123d920300dc81bc1671d5e2741a7ca5da45498",
+      "panel/Panel1.epan2": "229fdf1f3524f6e0bbc26eb30c0fa5e48adda247eca21458130790e78a22c37b",
+      "pcb/PCB2.epcb2": "56a0f616a523de8ba7df527ed12ff508b8c3a3bf1421fe25d4af2925361fe801",
+      "sch/Schematic1/P1.esch2": "1d6fd01a40bc9dd4e0378725ee722dc783326d28b0f370fa38e6f649c5bd10d0",
+      "sch/Schematic1/Schematic1.ecfg": "f714afc5b8ba4ff5cacd17d100589ecf3fcc0fac5478c0ec112621e86d832289"
+    },
+    "modified": [
+      "sch/Schematic1/P1.esch2"
+    ],
+    "copy": {
+      "LICENSE": "865dcc239256dacb8ff152abf5571940e6c4d789364ee32ecd5add8f357d678d",
+      "normal-ldo-demo-1798659881413.eprj3": "c6b1922c950cc296ddfd729e2123d920300dc81bc1671d5e2741a7ca5da45498",
+      "panel/Panel1.epan2": "229fdf1f3524f6e0bbc26eb30c0fa5e48adda247eca21458130790e78a22c37b",
+      "pcb/PCB2.epcb2": "56a0f616a523de8ba7df527ed12ff508b8c3a3bf1421fe25d4af2925361fe801",
+      "sch/Schematic1/P1.esch2": "6c9ee576c15b6fdb7f1cd4cda5fc952a0b17aa8b3b789a50e742079c3969856a",
+      "sch/Schematic1/Schematic1.ecfg": "f714afc5b8ba4ff5cacd17d100589ecf3fcc0fac5478c0ec112621e86d832289"
+    }
+  }
+}

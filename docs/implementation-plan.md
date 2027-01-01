@@ -18,4 +18,4 @@
 4. 切换到第三例，展示 C1 缺失关联、悬空引脚及剩余 DRC 错误。说明为何不能自动补线。运行 `python -B -S -m unittest tests.test_sch_fixer.TestSchFixer.test_gate_rolls_back_on_netlist_mismatch -v`，标明这是注入网表差异的回滚单测。
 5. 结尾给出版本、复现入口、单图页限制与人工复核清单。画面避免显示个人路径、账户或 API 密钥。
 
-下一阶段优先增加不同电路拓扑与密集标注的独立样例，复核文字外框误差，再补充同版本多厂商测试。
+已补充[五种公开电路](public-circuits.md)、[双页与独立兼容 API 实测](multipage-api.md)和[长型号排版复验](acceptance-checklist.md)。多页目前只读。后续可用同一版本、同一组样例复测不同模型厂商。

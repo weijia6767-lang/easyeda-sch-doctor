@@ -109,9 +109,11 @@ class VisualReportTests(unittest.TestCase):
         self.assertEqual(anchors, {"n": [60, -20], "r-pin": [30, -25]})
 
     def test_route_reports_match_reopened_svg_pins_and_every_segment(self):
-        for name, total, manual, errors in (("555", 57, 6, 0), ("labels", 59, 6, 0), ("boundary", 57, 8, 2)):
+        for name, total, manual, errors in (("555-routed", 57, 6, 0), ("labels-routed", 59, 6, 0),
+                                            ("boundary-routed", 57, 8, 2), ("555-dense", 60, 3, 0),
+                                            ("labels-dense", 62, 3, 0), ("boundary-dense", 60, 5, 2)):
             with self.subTest(name=name):
-                text = (ROOT / "docs/reports" / f"{name}-routed.html").read_text(encoding="utf8")
+                text = (ROOT / "docs/reports" / f"{name}.html").read_text(encoding="utf8")
                 raw = text.split('type="application/json">', 1)[1].split("</script>", 1)[0]
                 data = json.loads(raw)
                 self.assertEqual(data["after"]["drc_errors"], errors)
@@ -121,7 +123,7 @@ class VisualReportTests(unittest.TestCase):
                 changes = [i for i in data["items"] if i["kind"] == "fixed"]
                 self.assertEqual(len(changes), total)
                 routes = [i for i in changes if i["code"] == "ROUTE_FLAG"]
-                self.assertEqual(len(routes), 7)
+                self.assertEqual(len(routes), 8 if name.endswith("-dense") else 7)
                 svgs = [base64.b64decode(p["image"]).decode() for p in data["pictures"]]
                 anchors = [drawing(svg)[1] for svg in svgs]
                 wires = {tuple(map(float, el.get("points").split())) for el in ET.fromstring(svgs[1]).iter()
@@ -134,6 +136,23 @@ class VisualReportTests(unittest.TestCase):
                     self.assertEqual(item["new"], [path[-1][0], -path[-1][1]])
                     for (x, y), (u, v) in zip(path, path[1:]):
                         self.assertTrue((x, -y, u, -v) in wires or (u, -v, x, -y) in wires)
+
+    def test_dense_exports_keep_both_model_strings_and_turn_them_vertical(self):
+        for case in ("555", "labels", "boundary"):
+            with self.subTest(case=case):
+                text = (ROOT / "docs/reports" / f"{case}-dense.html").read_text(encoding="utf8")
+                data = json.loads(text.split('type="application/json">', 1)[1].split("</script>", 1)[0])
+                labels = [i for i in data["items"] if i["code"] == "DENSE_LABELS"]
+                self.assertCountEqual([i["name"] for i in labels], ["LED1.Name", "LED2.Name"])
+                svgs = [ET.fromstring(base64.b64decode(p["image"])) for p in data["pictures"]]
+                for item in labels:
+                    uid = item["target"]
+                    before, after = [svg.find(f".//{{*}}text[@id='{uid}']") for svg in svgs]
+                    self.assertTrue("".join(before.itertext()).strip())
+                    self.assertEqual("".join(before.itertext()), "".join(after.itertext()))
+                    self.assertEqual(before.attrib["style"], after.attrib["style"])
+                    self.assertTrue(after.attrib["transform"].startswith("rotate(-90,"))
+                    self.assertEqual(item["new"], [float(after.get("x")), float(after.get("y"))])
 
     def test_packaged_samples_keep_matched_drawing_targets(self):
         samples = ROOT / "docs" / "reports"

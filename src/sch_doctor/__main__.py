@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from sch_doctor.page_guard import require_single_page
 from sch_doctor.run_agent import run_agent_workflow
 from sch_doctor.sch_auditor import audit_project, render_markdown_report, resolve_project_eprj3
 from sch_doctor.sch_fixer import fix_project_with_gate
@@ -65,19 +66,21 @@ def _cmd_agent(args: argparse.Namespace) -> int:
 CASES = ("case1_555_breathing_led", "case2_lint_defects_board", "case3_boundary_fault_board")
 
 
-def _repair_copy(src: Path, out: Path, rules: list[str] | None, route_flags: bool = False) -> int:
+def _repair_copy(src: Path, out: Path, rules: list[str] | None, route_flags: bool = False,
+                 dense_labels: bool = False) -> int:
     from sch_doctor.visual_report import save_report
     entry = resolve_project_eprj3(src)
+    require_single_page(entry)
     root = entry.parent
     out = out.resolve()
-    if out.is_relative_to(root) or any(p.is_symlink() or p.resolve() != p.absolute() for p in root.rglob("*")):
-        raise ValueError("请指定工程外的新目录，源工程不能包含链接")
+    if out.is_relative_to(root):
+        raise ValueError("请指定工程外的新目录")
     out.mkdir(parents=True, exist_ok=False)
     project = out / "repaired" / entry.stem
     shutil.copytree(root, project, ignore=shutil.ignore_patterns(".git", "__pycache__"))
     before = {}
     agent = run_agent_workflow(project, apply=True, host_rules=rules, capture_before=before,
-                               route_flags=route_flags)
+                               route_flags=route_flags, dense_labels=dense_labels)
     fix = agent["fix_result"]
     if fix["status"] != "applied":
         raise ValueError(fix.get("reason", "无已批准的可修项"))
@@ -88,11 +91,13 @@ def _repair_copy(src: Path, out: Path, rules: list[str] | None, route_flags: boo
 
 
 def _verify_one(dst: Path, static: bool, rules_allowed: list[str] | None,
-                source: Path | None = None, route_flags: bool = False) -> dict[str, Any]:
+                source: Path | None = None, route_flags: bool = False,
+                dense_labels: bool = False) -> dict[str, Any]:
     entry = resolve_project_eprj3(dst)
     capture = {} if source is not None else None
     agent = run_agent_workflow(entry, mode="host", apply=True, static_only=static,
-                               host_rules=rules_allowed, capture_before=capture, route_flags=route_flags)
+                               host_rules=rules_allowed, capture_before=capture, route_flags=route_flags,
+                               dense_labels=dense_labels)
     before = agent["audit_before"]
     fix = agent["fix_result"]
     if fix["status"] != ("dry_run" if static else "applied"):
@@ -119,6 +124,12 @@ def _verify_one(dst: Path, static: bool, rules_allowed: list[str] | None,
     passed = (before["auto_fixable_count"] > 0 and summary["auto_fixable_count"] == 0
               and "REDUNDANT_WIRE_NET" in rules and len(routes | pending) == 8
               and not routes.intersection(pending) and bool(routes) == route_flags)
+    if dense_labels:
+        reflowed = {a["target_id"] for fr in fix["file_results"] for a in fr["applied_actions"]
+                    if a["rule"] == "DENSE_LABELS"}
+        passed &= len(reflowed) >= 2 and not any(i["target_id"] in reflowed for i in issues)
+        if route_flags:
+            passed &= not pending and "FLAG_WIRE_OVERLAP" not in manual
     if dst.name == CASES[1]:
         passed &= {"NET_LABEL_OFF_GRID", "LABEL_PIN_OVERLAP"}.issubset(rules)
     boundary = dst.name == CASES[2]
@@ -166,11 +177,11 @@ def _cmd_verify_cases(args: argparse.Namespace) -> int:
             dst = run / name
             shutil.copytree(root / name, dst)
             results.append(_verify_one(dst, args.static_only, args.approve_rule,
-                                       root / name if args.html else None, args.route_flags))
+                                       root / name if args.html else None, args.route_flags, args.dense_labels))
         except Exception as exc:
             results.append({"case": name, "passed": False, "reason": f"{type(exc).__name__}: {exc}"})
     report = {"static_only": args.static_only, "run_dir": run.as_posix(),
-              "requested_rules": args.approve_rule, "route_flags": args.route_flags,
+              "requested_rules": args.approve_rule, "route_flags": args.route_flags, "dense_labels": args.dense_labels,
               "passed": all(r["passed"] for r in results), "cases": results}
     json_str = json.dumps(report, ensure_ascii=False, indent=2)
     _write_optional(args.out_json, json_str)
@@ -215,7 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     repair.add_argument("eprj3_path")
     repair.add_argument("--out", required=True, help="工程外尚不存在的输出目录")
     repair.set_defaults(func=lambda args: _repair_copy(Path(args.eprj3_path), Path(args.out),
-                                                      args.approve_rule, args.route_flags))
+                                                      args.approve_rule, args.route_flags, args.dense_labels))
 
     p_ver = sub.add_parser("verify-cases", help="在临时工作目录复现并验收全部内置测试案例")
     p_ver.add_argument("--cases-dir", default="examples", help="案例目录（默认 examples）")
@@ -226,6 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ver.set_defaults(func=_cmd_verify_cases)
 
     for command in (repair, p_ver):
+        command.add_argument("--dense-labels", action="store_true", help="尝试将密集区域的长型号移至邻近空位并竖排")
         command.add_argument("--route-flags", action="store_true", help="仅在副本中尝试绕行倒置符号的末段引线")
     for command in (p_agent, p_ver, repair):
         command.add_argument("--approve-rule", action="append", help="宿主批准的规则，可重复指定")

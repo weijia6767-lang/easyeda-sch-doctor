@@ -57,7 +57,8 @@ def _items(before, after, fix, points, positions):
     actions = [act for f in fix["file_results"] for act in f["applied_actions"]]
     for action in actions:
         code, uid = action["rule"], action["target_id"]
-        issue = initial.get(("INVERTED_NET_FLAG" if code == "ROUTE_FLAG" else code, uid), {})
+        origin = {"ROUTE_FLAG": "INVERTED_NET_FLAG", "DENSE_LABELS": "COMPONENT_TEXT_OVERLAP"}
+        issue = initial.get((origin.get(code, code), uid), {})
         old = points[0].get(uid) or _point(issue.get("location"))
         new = points[1].get(uid) or positions.get(uid)
         removed = code == "REDUNDANT_WIRE_NET"
@@ -125,8 +126,8 @@ def save_report(out: Path, source: Path, before, after, agent, requested):
     positions = {r.record_id: _point(r.payload) for r in doc._sch_page_records()
                  if r.record_type in {"ATTR", "COMPONENT"}}
     items = _items(before, after, fix, points, positions)
-    if any(i["code"] == "ROUTE_FLAG" for i in items) and after["summary"]["overlaps"]:
-        raise ValueError("复开后检出器件重叠，取消绕线报告")
+    if any(i["code"] in {"ROUTE_FLAG", "DENSE_LABELS"} for i in items) and after["summary"]["overlaps"]:
+        raise ValueError("复开后检出器件重叠，取消排版报告")
     for item in items:
         if item["kind"] == "fixed" and item["removed"] and item["target"] in points[1]:
             raise ValueError("复开图中仍有已删除的 NET 标签，请检查导出内容")
@@ -134,7 +135,8 @@ def save_report(out: Path, source: Path, before, after, agent, requested):
         "name": source.name, "page": page.name, "project": Path(after["project"]).stem,
         "before": before["summary"], "after": after["summary"],
         "mode": ("宿主指定规则" if requested is not None else "本地确定性策略")
-                + ("（已开启引线绕行）" if "ROUTE_FLAG" in agent["decision"]["approved_rules"] else ""),
+                + ("（已开启引线绕行）" if "ROUTE_FLAG" in agent["decision"]["approved_rules"] else "")
+                + ("（长型号竖排）" if "DENSE_LABELS" in agent["decision"]["approved_rules"] else ""),
         "requested": requested,
         "approved": agent["decision"]["approved_rules"], "items": items,
         "formats": [_check_format(a) for a in (before, after)],

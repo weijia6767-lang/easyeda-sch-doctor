@@ -2,11 +2,34 @@
 
 #嘉立创EDA AI生态热身赛
 
-**嘉立创 EDA 专业版原理图体检与排版修复工具** · AI Agent 赛道 · Python 3.10+ 标准库 · MIT
+**嘉立创 EDA 专业版原理图体检与排版修复工具** · v1.0.0 · AI Agent 赛道 · Python 3.10+ 标准库 · MIT
 
 AI 画好 555 呼吸灯电路后，GND 旁可能多出一行蓝字，型号可能盖住导线，悬空引脚却可能真的漏接。这个 Skill 和 CLI 把这些问题分开处理。宿主或兼容 API 的模型选择规则，Python 检查具体落点，客户端复验电气连接。无法确认的项留给工程师。
 
 [验收表](docs/acceptance-checklist.md) · [实机记录](docs/host-verification.json) · [模型验证](docs/multi-model-verification.md) · [安全设计](docs/design.md) · [演示脚本](docs/implementation-plan.md)
+
+## 双页工程与独立兼容 API
+
+双页传感器节点和双页共地对照工程已通过[多页只读验收](docs/multipage-api.md)。工具按图页 UUID 核对客户端结果，避免重复累计整张原理图的 DRC。多页仅允许体检和决策预览，修复命令会提前停止。
+
+另用独立的 llama.cpp 服务运行 Qwen2.5-1.5B-Instruct，通过 `agent --mode api` 调用本机 Chat Completions 接口。模型建议与程序执行状态分别记录。云端兼容 API 尚未验证。
+
+## 五种公开电路与真实模型调用
+
+在嘉立创 EDA 专业版 4.1.128 上分别检查 I²C 集线板、光电跨阻放大器、线性稳压、二级 RC 滤波和 Buck 降压。默认规则完成 95 项修改，五组 Protel2 网表全文一致，仍有 21 项需人工复核。详见[样本来源与实测结果](docs/public-circuits.md)。
+
+另外从原始 I²C 样本启动了一次 [Codex CLI 真实模型调用](docs/multi-model-verification.md)。模型选择规则，工具按安全条件执行，复开后仍保留 10 项人工问题和 1 条 DRC 警告。该次复测不重复计入五例合计。
+
+## 长型号遮挡引线时怎么处理
+
+打开[555 实机对照](docs/reports/555-dense.html)，选择 LED1.Name、LED2.Name，再搜索 GND。两个长型号改为竖排，原文字与字号保持不变，原来受阻的接地符号也能朝下放置。三例使用同一套 555 电路，实测倒置符号均从 8 个降至 0 个。另见[多缺陷板](docs/reports/labels-dense.html)与[故障边界板](docs/reports/boundary-dense.html)。
+
+```bash
+python -B -S -X utf8 cli.py verify-cases --static-only --dense-labels --route-flags
+python -B -S -X utf8 cli.py repair examples/case1_555_breathing_led --dense-labels --route-flags --out work/dense-demo
+```
+
+第一条命令只预览，第二条需要启动嘉立创客户端。只有 `repair` 和 `verify-cases` 接受这两个开关。它们默认关闭，可以单独使用。若用 `--approve-rule` 限定范围，竖排还需批准 `COMPONENT_TEXT_OVERLAP`。执行后核对原图、报告中的 DENSE_LABELS、ROUTE_FLAG 和未修复项。下表展示默认模式。
 
 ## 离线查看修复前后图纸
 
@@ -67,7 +90,7 @@ python -X utf8 cli.py audit examples/case3_boundary_fault_board --static-only --
 
 ## 在嘉立创 EDA 中复现
 
-面向 v4.1+ 的 `.eprj3` 文件夹工程和 `.esch2` 图页。实机环境为 Windows、Python 3.12.10、嘉立创 EDA 专业版 4.1.128。请启动并登录客户端，确保可以打开本地工程。自动查找失败时，在 PowerShell 设置 `$env:EASYEDA_CLI = 'D:/lceda-pro/lceda-pro.exe'`，请按实际安装位置修改。
+面向 v4.1+ 的 `.eprj3` 文件夹工程和 `.esch2` 图页。最近的实机环境为 Windows、Python 3.12.14、嘉立创 EDA 专业版 4.1.128。请启动并登录客户端，确保可以打开本地工程。自动查找失败时，在 PowerShell 设置 `$env:EASYEDA_CLI = 'D:/lceda-pro/lceda-pro.exe'`，请按实际安装位置修改。
 
 ```bash
 python -B -S -X utf8 cli.py verify-cases --out-json work/verify.json

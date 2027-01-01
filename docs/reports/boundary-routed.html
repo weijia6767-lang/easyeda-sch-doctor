@@ -221,7 +221,7 @@ function node(tag,content,cls){
   return n;
 }
 function press(id,on){el(id).setAttribute("aria-pressed",String(on))}
-const titles={REDUNDANT_WIRE_NET:"冗余网络标签",INVERTED_NET_FLAG:"电源符号倒置",ROUTE_FLAG:"引线绕行与符号扶正",
+const titles={REDUNDANT_WIRE_NET:"冗余网络标签",INVERTED_NET_FLAG:"电源符号倒置",ROUTE_FLAG:"引线绕行与符号扶正",DENSE_LABELS:"长型号竖排",
  FLAG_WIRE_OVERLAP:"符号压线",NET_LABEL_OFF_GRID:"网络标签离网",COMPONENT_TEXT_OVERLAP:"器件文字重叠",
  LABEL_PIN_OVERLAP:"标签遮挡",MISSING_FOOTPRINT_OR_DEVICE:"缺少封装或器件",DRC_CHECKFLOATPIN:"悬空引脚",
  SINGLE_PIN_NET_OR_DANGLING:"单脚网络",COMPONENT_OVERLAP:"器件外框重叠"};
@@ -507,5 +507,5 @@ const initialLabel=removals.slice(0,200).map(i=>({item:i,weight:priority(i)}))
                            .sort((a,b)=>b.weight-a.weight)[0]?.item;
 const gridFixes=done.filter(i=>i.code==="NET_LABEL_OFF_GRID");
 render(issues.find(i=>i.ends?.[1]?.length) || issues.find(i=>i.kind==="error")
-       || (gridFixes.length>1 && gridFixes[0]) || initialLabel || done[0]);
+       || done.find(i=>i.code==="DENSE_LABELS") || (gridFixes.length>1 && gridFixes[0]) || initialLabel || done[0]);
 </script></body></html>

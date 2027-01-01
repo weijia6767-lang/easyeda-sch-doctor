@@ -11,13 +11,13 @@ from typing import Any
 
 from sch_doctor.cli_bridge import EdaCliBridge
 from sch_doctor.esch2_parser import Esch2Document
-from sch_doctor.flag_routes import route_flags
+from sch_doctor.flag_routes import reflow_names, route_flags
 from sch_doctor.netlist_gate import compare_netlists
+from sch_doctor.page_guard import PageIdentity, require_single_page, single_page_uuid
 from sch_doctor.sch_auditor import (
     _cli_collect_sch_diagnostics,
     audit_esch2_static,
     audit_project,
-    find_esch2_files,
     resolve_project_eprj3,
 )
 
@@ -38,8 +38,9 @@ def fix_esch2_static(
 ) -> dict[str, Any]:
     """对单个 `.esch2` 文件执行电气等价的安全修复，并保留需人工处理的问题清单。"""
     enabled_rules = set(rules) if rules is not None else set(DEFAULT_AUTO_RULES)
-    issues = audit_esch2_static(esch2_path)
     doc = Esch2Document.load(esch2_path)
+    single_page_uuid(doc)
+    issues = audit_esch2_static(esch2_path)
 
     ids = [r.record_id for r in doc._sch_page_records() if r.record_id]
     if not ids or len(ids) != len(set(ids)):
@@ -134,6 +135,14 @@ def fix_esch2_static(
         applied_actions.append({"rule": issue["code"], "target_id": aid,
                                 "detail": issue["suggestion"]})
 
+    if {"DENSE_LABELS", "COMPONENT_TEXT_OVERLAP"} <= enabled_rules:
+        dense = reflow_names(doc, {i["target_id"] for i in skipped_manual_issues
+                                   if i["code"] == "COMPONENT_TEXT_OVERLAP"})
+        applied_actions.extend(dense)
+        placed = {a["target_id"] for a in dense}
+        skipped_manual_issues = [i for i in skipped_manual_issues
+                                 if i["code"] != "COMPONENT_TEXT_OVERLAP" or i["target_id"] not in placed]
+
     if "ROUTE_FLAG" in enabled_rules:
         targets = [i["target_id"] for i in skipped_manual_issues if i["code"] == "INVERTED_NET_FLAG"
                    and i["meta"].get("fix_strategy") == "manual_reroute"]
@@ -161,15 +170,16 @@ def fix_esch2_static(
     }
 
 
-def _replace_page(path: Path, original: bytes, candidate: bytes) -> None:
+def _replace_page(entry: Path, identity: PageIdentity, original: bytes, candidate: bytes) -> None:
     """同目录原子替换。遇到其他编辑者的修改时保留磁盘版本。"""
+    path = identity.path
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         tmp_path = Path(tmp.name)
     try:
         tmp_path.write_bytes(candidate)
         shutil.copymode(path, tmp_path)
-        if path.read_bytes() != original:
-            raise ValueError("验收期间原图发生变化，已取消写入")
+        if require_single_page(entry) != identity or path.read_bytes() != original:
+            raise ValueError("验收期间工程或原图发生变化，已取消写入")
         os.replace(tmp_path, path)
     finally:
         tmp_path.unlink(missing_ok=True)
@@ -190,15 +200,11 @@ def fix_project_with_gate(
     result = {"status": "rolled_back", "project": eprj3.as_posix(), "format_checks": checks,
               "file_results": [], "netlist_gate": None, "nc_applied": 0}
     try:
-        pages = find_esch2_files(eprj3)
-        if len(pages) != 1 or len(list(eprj3.parent.glob("*.eprj3"))) != 1:
-            raise ValueError("自动修复仅支持一个工程入口、一个图页，多页请使用 audit")
+        identity = require_single_page(eprj3)
         if nc_targets:
             raise ValueError("禁止自动添加 NC，请人工确认断线")
-        page = pages[0]
+        page = identity.path
         original = page.read_bytes()
-        if any(p.is_symlink() or p.resolve() != p.absolute() for p in eprj3.parent.rglob("*")):
-            raise ValueError("不自动修复包含目录链接或文件链接的工程")
         with tempfile.TemporaryDirectory(prefix="sch_doctor_") as temp:
             dest = Path(temp) / eprj3.stem
             if dest.is_relative_to(eprj3.parent):
@@ -206,8 +212,9 @@ def fix_project_with_gate(
             shutil.copytree(eprj3.parent, dest, ignore=shutil.ignore_patterns(".git", "__pycache__"))
             project = dest / eprj3.name
             candidate = dest / page.relative_to(eprj3.parent)
-            if candidate.read_bytes() != original:
-                raise ValueError("原图在复制期间发生变化")
+            copied = PageIdentity(candidate, identity.uuid, identity.entry_bytes)
+            if require_single_page(project) != copied or candidate.read_bytes() != original:
+                raise ValueError("工程或原图在复制期间发生变化")
 
             def diagnose(phase: str) -> str:
                 response = cli.format_validate(candidate)
@@ -220,6 +227,12 @@ def fix_project_with_gate(
                     raise ValueError(f"{phase} format validate 失败或缺少有效结果")
                 diag = _cli_collect_sch_diagnostics(cli, project)
                 diagnostics = diag.get("pages") or []
+                if len(diagnostics) > 1:
+                    raise ValueError("客户端检出多页，请使用 audit")
+                if diagnostics and "pageUuid" in diagnostics[0]:
+                    uid = diagnostics[0]["pageUuid"]
+                    if not uid or (identity.uuid and uid != identity.uuid):
+                        raise ValueError("客户端与待修复图页 UUID 不一致")
                 result[phase + "_drc_count"] = sum(len(pg.get("drc") or []) for pg in diagnostics)
                 result[phase + "_drc_pages"] = diagnostics
                 return diag.get("netlistProtel", "")
@@ -247,18 +260,20 @@ def fix_project_with_gate(
                     diagnostics = result[phase + "_drc_pages"]
                     if len(diagnostics) != 1 or not isinstance(diagnostics[0].get("drc"), list):
                         raise ValueError("图页诊断数据不完整")
+                if result["before_drc_pages"][0].get("pageUuid") != result["after_drc_pages"][0].get("pageUuid"):
+                    raise ValueError("修复前后客户端图页 UUID 发生变化")
                 def errors(phase):
                     return Counter((d["rule"], d["type"]) for d in result[phase + "_drc_pages"][0]["drc"]
                                    if d["type"] in {"error", "fatalError"})
 
                 if errors("after") - errors("before"):
                     raise ValueError("修复后新增 DRC 错误")
-                if any(a["rule"] == "ROUTE_FLAG" for a in file_result["applied_actions"]):
+                if any(a["rule"] in {"ROUTE_FLAG", "DENSE_LABELS"} for a in file_result["applied_actions"]):
                     for phase in ("before", "after"):
                         check = result[phase + "_drc_pages"][0].get("overlaps")
                         if not isinstance(check, dict) or check.get("overlaps") != []:
-                            raise ValueError("存在器件重叠或缺少重叠检查，取消绕线")
-                if candidate.read_bytes() != data:
+                            raise ValueError("存在器件重叠或缺少重叠检查，取消排版")
+                if require_single_page(project) != copied or candidate.read_bytes() != data:
                     raise ValueError("验证期间候选图页发生变化")
             audit = audit_project(project, static_only=True)
             for issue in audit["issues"]:
@@ -267,7 +282,7 @@ def fix_project_with_gate(
             result["after_static_issues"] = audit["issues"]
             result["remaining_manual_issues"] = [i for i in audit["issues"] if not i["auto_fixable"]]
         if not preview and data != original:
-            _replace_page(page, original, data)
+            _replace_page(eprj3, identity, original, data)
         result["status"] = "dry_run" if preview else "applied"
     except Exception as exc:
         result["reason"] = f"{type(exc).__name__}: {exc}"

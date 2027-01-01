@@ -105,7 +105,7 @@ def _geometry(doc, comps, wires, flag, movable):
             if any(a["payload"].get("valueVisible") and (a["x"] is not None or a["y"] is not None)
                    for a in c["attrs"].values()):
                 return None
-            if c["id"] != flag["id"]:
+            if flag is None or c["id"] != flag["id"]:
                 obstacles.extend([c["world_bbox"], _body(c, point, angle)])
             continue
         obstacles.append(c["world_bbox"])
@@ -220,12 +220,61 @@ def _plan(doc, fid, movable):
     return None
 
 
+def _supported_page(page, wires):
+    return (sum(r.record_type == "DOCHEAD" for r in page) == 1
+            and all(r.record_type in {"DOCHEAD", "META", "COMPONENT", "ATTR", "WIRE", "LINE", ""}
+                    and (r.payload or {}).get("yAxisDirection", "up") == "up" for r in page)
+            and sum(r.record_type == "LINE" for r in page) == sum(len(w["lines"]) for w in wires))
+
+
+def reflow_names(doc, targets):
+    """Find nearby vertical slots for visible, otherwise unresolved long names."""
+    page = doc._sch_page_records()
+    wires = doc.get_wires()
+    if not targets or not _supported_page(page, wires):
+        return []
+    comps = doc.get_components()
+    geometry = _geometry(doc, comps, wires, None, targets)
+    if geometry is None:
+        return []
+    _, obstacles, labels = geometry
+    obstacles.extend(_rect(*_ends(line), 1) for w in wires for line in w["lines"])
+    locked = {r.record_id for r in page if (r.payload or {}).get("locked")}
+    actions = []
+    for c in comps:
+        name = c["attrs"].get("Name")
+        if (not name or name["id"] not in labels or name["id"] in locked or c["id"] in locked
+                or not c["device"] or not c["effective_footprint"] or c["is_net_flag"] or c["is_drawing"]):
+            continue
+        uid, style = name["id"], name["payload"]
+        old_box, value = labels[uid]
+        if (style.get("rotation") or style.get("fontSize") or style.get("fontFamily")
+                or style.get("fontWeight") or style.get("italic") or style.get("keyVisible")
+                or not (name["value"] or c["display"]) or not 40 <= old_box[2] - old_box[0] <= 160):
+            continue
+        occupied = obstacles + [box for key, (box, _) in labels.items() if key != uid]
+        # Text anchors can use a half-grid. The wire and component grid stays unchanged.
+        cx, cy = c["x"], c["y"]
+        slots = ((round(cx / 2.5) * 2.5 + dx / 2, round(cy / 5) * 5 + dy)
+                 for dx in range(-70, 71, 5) for dy in range(-35, 36, 5))
+        for x, y in sorted(slots, key=lambda p: math.dist(p, (cx, cy))):
+            if math.dist((x, y), (cx, cy)) > 35:
+                break
+            bounds = _box(x, y, value, 90)
+            candidate = _rect(bounds[:2], bounds[2:], 1)
+            if min(candidate) < 0 or any(_hits(candidate, b) for b in occupied):
+                continue
+            doc.update_record_payload(uid, lambda p: dict(p, x=x, y=y, rotation=90))
+            labels[uid] = candidate, value
+            actions.append(dict(rule="DENSE_LABELS", target_id=uid,
+                                detail=f"将 {c['designator']}.Name 移至 ({x:g}, {y:g}) 并旋转至 90°，避开相邻文字和引线。"))
+            break
+    return actions
+
+
 def route_flags(doc, targets, movable, actions):
     page = doc._sch_page_records()
-    if (sum(r.record_type == "DOCHEAD" for r in page) != 1
-            or any(r.record_type not in {"DOCHEAD", "META", "COMPONENT", "ATTR", "WIRE", "LINE", ""}
-                   or (r.payload or {}).get("yAxisDirection", "up") != "up" for r in page)
-            or sum(r.record_type == "LINE" for r in page) != sum(len(w["lines"]) for w in doc.get_wires())):
+    if not _supported_page(page, doc.get_wires()):
         return []
     ids = {r.record_id for r in doc.records}
     routes = []

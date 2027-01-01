@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from sch_doctor.cli_bridge import EdaCliBridge
-from sch_doctor.sch_auditor import audit_project, render_markdown_report
+from sch_doctor.page_guard import require_single_page
+from sch_doctor.sch_auditor import audit_project, render_markdown_report, resolve_project_eprj3
 from sch_doctor.sch_fixer import DEFAULT_AUTO_RULES, fix_project_with_gate
 
 SYSTEM_PROMPT = """你是嘉立创 EDA 原理图规范体检与安全修复专家 Agent。
@@ -88,14 +89,24 @@ def call_openai_compatible(
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = resp.status
             resp_data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"模型 API 请求失败 (HTTP {exc.code}): {detail}") from exc
+        # A gateway may echo the request or credentials in its error body.
+        exc.close()
+        raise RuntimeError(f"模型 API 请求失败 (HTTP {exc.code})") from exc
 
-    content = resp_data["choices"][0]["message"]["content"]
+    try:
+        choice = resp_data["choices"][0]
+        content = choice["message"]["content"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError("兼容 API 未返回有效的消息") from exc
+    if not isinstance(content, str) or choice.get("finish_reason") not in (None, "stop"):
+        raise ValueError("兼容 API 未正常完成文本回答，不执行修改")
     decision = _extract_json_from_llm(content)
     return {
+        "transport": {"http_status": status, "response_id": resp_data.get("id"),
+                      "response_model": resp_data.get("model"), "finish_reason": choice.get("finish_reason")},
         "raw_response": content,
         "decision": decision,
         "usage": resp_data.get("usage"),
@@ -141,8 +152,11 @@ def run_agent_workflow(
     host_rules: list[str] | None = None,
     capture_before: dict[str, Any] | None = None,
     route_flags: bool = False,
+    dense_labels: bool = False,
 ) -> dict[str, Any]:
     """执行完整 AI Agent 体检、决策与（可选）网表门禁安全修复工作流。"""
+    if apply:
+        require_single_page(resolve_project_eprj3(eprj3_path))
     if capture_before is not None:
         if static_only:
             raise ValueError("真实图纸对比需要连接 EDA")
@@ -160,7 +174,7 @@ def run_agent_workflow(
             raise RuntimeError("mode=api 时必须提供 --base-url 和 --model。")
         llm_call = call_openai_compatible(audit_report, base_url=base_url, model=model, api_key=api_key)
         decision = llm_call["decision"]
-        llm_meta = {"usage": llm_call.get("usage"), "raw_response": llm_call.get("raw_response")}
+        llm_meta = {k: llm_call.get(k) for k in ("transport", "usage", "raw_response")}
     elif mode == "host":
         decision = _host_agent_decision(audit_report)
         if host_rules is not None:
@@ -173,6 +187,12 @@ def run_agent_workflow(
     if not isinstance(requested, list) or not all(isinstance(r, str) for r in requested):
         raise ValueError("Agent 必须返回 approved_rules 字符串列表")
     approved_rules = sorted(set(requested).intersection(local["approved_rules"]))
+
+    if (dense_labels and mode == "host"
+            and (host_rules is None or "COMPONENT_TEXT_OVERLAP" in host_rules)
+            and any(i["code"] == "COMPONENT_TEXT_OVERLAP" and not i["auto_fixable"]
+                    for i in audit_report["issues"])):
+        approved_rules = sorted(set(approved_rules) | {"COMPONENT_TEXT_OVERLAP", "DENSE_LABELS"})
 
     if route_flags and mode == "host" and any(
         i["code"] == "INVERTED_NET_FLAG" and not i["auto_fixable"] for i in audit_report["issues"]
@@ -203,6 +223,13 @@ def run_agent_workflow(
                 ],
             }
 
+    summary = decision.get("summary", "")
+    if mode == "api":
+        # The model has no access to the execution outcome.
+        status = fix_result["status"] if fix_result else "只读"
+        outcome = "已通过修复门禁" if status == "applied" else "未写入"
+        summary = (f"本地筛选后保留 {len(approved_rules)} 类规则，初检有 "
+                   f"{len(local['reject_manual_notes'])} 项需复核。{status}，{outcome}。")
     return {
         "mode": mode,
         "provider_name": provider_name,
@@ -214,7 +241,8 @@ def run_agent_workflow(
             "approved_rules": approved_rules,
             "reject_manual_notes": local["reject_manual_notes"],
             "model_notes": decision.get("reject_manual_notes") if mode == "api" else [],
-            "summary": decision.get("summary", ""),
+            "summary": summary,
+            **({"model_summary": decision.get("summary", "")} if mode == "api" else {}),
         },
         "fix_result": fix_result,
         "llm_meta": llm_meta,

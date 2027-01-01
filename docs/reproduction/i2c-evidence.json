@@ -1,0 +1,91 @@
+{
+  "request": {
+    "request_id": "aca419acd1",
+    "auto": {
+      "REDUNDANT_WIRE_NET": 18,
+      "LABEL_PIN_OVERLAP": 6,
+      "COMPONENT_TEXT_OVERLAP": 1
+    },
+    "manual": {
+      "FLAG_WIRE_OVERLAP": 6,
+      "LABEL_PIN_OVERLAP": 4
+    }
+  },
+  "metadata": {
+    "seconds": 10.42,
+    "exit": 0,
+    "model": "gpt-6.3-astra",
+    "provider": "openai",
+    "cli": "OpenAI Codex v0.180.0-alpha.5.1",
+    "tokens": "12,263"
+  },
+  "decision": {
+    "request_id": "aca419acd1",
+    "approved_rules": [
+      "REDUNDANT_WIRE_NET",
+      "LABEL_PIN_OVERLAP",
+      "COMPONENT_TEXT_OVERLAP"
+    ],
+    "reason": "仅清理冗余属性和调整文字位置，强制门禁校验",
+    "manual": "旗标与导线重叠及受阻标签需人工复核"
+  },
+  "verified": {
+    "request_id": "aca419acd1",
+    "approved": [
+      "COMPONENT_TEXT_OVERLAP",
+      "LABEL_PIN_OVERLAP",
+      "REDUNDANT_WIRE_NET"
+    ],
+    "actions": {
+      "REDUNDANT_WIRE_NET": 18,
+      "LABEL_PIN_OVERLAP": 6,
+      "COMPONENT_TEXT_OVERLAP": 1
+    },
+    "before": {
+      "total_issues": 35,
+      "auto_fixable_count": 25,
+      "manual_only_count": 10,
+      "drc_total": 1,
+      "drc_errors": 0,
+      "drc_warnings": 1,
+      "single_pin_nets": 0,
+      "overlaps": 0
+    },
+    "after": {
+      "total_issues": 10,
+      "auto_fixable_count": 0,
+      "manual_only_count": 10,
+      "drc_total": 1,
+      "drc_errors": 0,
+      "drc_warnings": 1,
+      "single_pin_nets": 0,
+      "overlaps": 0
+    },
+    "gate": {
+      "equivalent": true,
+      "errors": [],
+      "named_diffs": [],
+      "anon_removed": [],
+      "anon_added": [],
+      "net_count_before": 5,
+      "net_count_after": 5
+    },
+    "original": {
+      "I2C_Sensor_Bus_Hub.eprj3": "e9e6bb0a4e1ddc48a1edf205ce77f7d0c1daaa1eeadbcee08781f9836dbb9c8a",
+      "LICENSE": "591909783b35843e4b85b2fd2872077cf62fd788979cbfe0ad582ac06b318848",
+      "panel/Panel1.epan2": "2dea84802177f571d0161ebe6576561ade4b0d099ef0cfb331f6b5e215b94a82",
+      "pcb/PCB1.epcb2": "6ea3e056694f08fff61b3b99a8650d0c89e7ae3333446789bd4d11ed06b14b39",
+      "sch/Schematic1/P1.esch2": "68f957b25ea2feb17e97a95c4614481fce8fbd7a3e5703781335fd462db9d3ad",
+      "sch/Schematic1/Schematic1.ecfg": "e94afb859ff03d08999b802e088a51548fd5853db07c72315cd75fb5fd048964"
+    },
+    "copy": {
+      "I2C_Sensor_Bus_Hub.eprj3": "e9e6bb0a4e1ddc48a1edf205ce77f7d0c1daaa1eeadbcee08781f9836dbb9c8a",
+      "LICENSE": "591909783b35843e4b85b2fd2872077cf62fd788979cbfe0ad582ac06b318848",
+      "panel/Panel1.epan2": "2dea84802177f571d0161ebe6576561ade4b0d099ef0cfb331f6b5e215b94a82",
+      "pcb/PCB1.epcb2": "6ea3e056694f08fff61b3b99a8650d0c89e7ae3333446789bd4d11ed06b14b39",
+      "sch/Schematic1/P1.esch2": "9ae53fefd37b5fb4cda02c02f9f5b2ac539e9c1390d1f10fcde99ed56d612c0b",
+      "sch/Schematic1/Schematic1.ecfg": "e94afb859ff03d08999b802e088a51548fd5853db07c72315cd75fb5fd048964"
+    }
+  },
+  "prompt": "你是原理图审查员。只根据下方公开I2C板统计独立判断，不读文件、不调工具。auto 为工具有安全候选的项，manual 为受阻项，即使同规则也不执行。REDUNDANT_WIRE_NET 删除已有网络符号承载的冗余文字属性，LABEL_PIN_OVERLAP 移动标签，COMPONENT_TEXT_OVERLAP 移动位号。执行前后强制格式、网表和DRC门禁。从 auto 中选择你认可的规则名，可全选、部分或全拒。禁止自动补线、添加NC和变更器件。原样返回 request_id。reason 和 manual 分别用不超过30个汉字解释决策和人工复核原因。\n{\"request_id\": \"aca419acd1\", \"auto\": {\"REDUNDANT_WIRE_NET\": 18, \"LABEL_PIN_OVERLAP\": 6, \"COMPONENT_TEXT_OVERLAP\": 1}, \"manual\": {\"FLAG_WIRE_OVERLAP\": 6, \"LABEL_PIN_OVERLAP\": 4}}"
+}

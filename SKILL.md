@@ -15,6 +15,8 @@ python cli.py audit examples/case3_boundary_fault_board --out-json work/audit.js
 
 将样例路径换成实际目标。未启动客户端时可用 `--static-only`，此时 DRC 和单脚网检查未执行。读取 issues、dynamic_drc、overlaps 和 format_validate。格式有错、导出失败或网表不可用时停止正式修复。
 
+多页工程仅做只读体检或决策，禁止拆页后逐页修复。核对 `page_checks`、DRC 的 `sheet_ids` 和跨页网络引脚。不同原理图范围不明时使用 `--static-only`。API 回复的 `model_summary` 仅供参考，实际结果以 `fix_result`、门禁和复开检查为准。
+
 ## 逐项判断
 
 - 只考虑 `auto_fixable=true` 的目标。检查冗余网络名、候选位置、导线与符号是否受阻。按规则批准，不能逐目标授权时，存在疑问的整类规则先不批准。
@@ -22,6 +24,8 @@ python cli.py audit examples/case3_boundary_fault_board --out-json work/audit.js
 - 逐项列出缺件、缺封装、单脚网络、悬空脚、物理符号重叠、过短引线、受阻或锁定目标。包括位号或网络名、位置和人工建议。禁止为了消除告警改动电气结构。
 
 ## 执行与复核
+
+仅在允许移动型号文字时，才为 `repair` 或 `verify-cases` 加 `--dense-labels`。显式限定规则时须同时批准 `COMPONENT_TEXT_OVERLAP`。复核 DENSE_LABELS 对应的旋转方向、完整型号和器件归属。只有同时允许调整引线时才加 `--route-flags`。
 
 仅在任务允许调整现有电源符号的末段引线时，对新副本使用 `repair <工程> --route-flags --out <新目录>`。此选项对初检中无法直接扶正的倒置符号额外做路径检查，默认关闭。不能凭 `--approve-rule ROUTE_FLAG` 启用。核对报告中的 `ROUTE_FLAG`、原引脚、文字位置和最终人工清单。不要用它修补断线。
 
