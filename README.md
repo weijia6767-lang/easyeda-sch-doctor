@@ -8,6 +8,13 @@ AI 画好 555 呼吸灯电路后，GND 旁可能多出一行蓝字，型号可�
 
 [验收表](docs/acceptance-checklist.md) · [实机记录](docs/host-verification.json) · [模型验证](docs/multi-model-verification.md) · [安全设计](docs/design.md) · [演示脚本](docs/implementation-plan.md)
 
+## 中文演示视频
+
+- [555 呼吸灯原理图修复 · 1 分 54 秒](https://github.com/weijia6767-lang/easyeda-sch-doctor/releases/download/v1.0.0/EasyEDA-SCH-Doctor-demo.mp4)　查看排版前后对比、故障保留和网表变化时的回滚测试。
+- [真实模型调用与五种电路实测 · 1 分 35 秒](https://github.com/weijia6767-lang/easyeda-sch-doctor/releases/download/v1.0.0/EasyEDA-SCH-Doctor-LLM-demo.mp4)　查看模型如何选择规则，以及客户端如何复验引脚和网络。
+
+两个链接均下载 1080p MP4。[v1.0.0 发布页](https://github.com/weijia6767-lang/easyeda-sch-doctor/releases/tag/v1.0.0)另附中文字幕和[七套公开复现样本](https://github.com/weijia6767-lang/easyeda-sch-doctor/releases/download/v1.0.0/SCH-Doctor-v1.0.0-examples.zip)。需要复现附加样本时，将包内的 `work/` 目录解压到新克隆的仓库根目录。内置三例可直接运行。
+
 ## 双页工程与独立兼容 API
 
 双页传感器节点和双页共地对照工程已通过[多页只读验收](docs/multipage-api.md)。工具按图页 UUID 核对客户端结果，避免重复累计整张原理图的 DRC。多页仅允许体检和决策预览，修复命令会提前停止。
